@@ -1,58 +1,161 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, onMounted } from 'vue'
+import type { CampusLocation } from '~/types/contact'
+import { mapsDirectionsUrl, mapsEmbedUrl } from '~/utils/contact'
 
 const props = defineProps<{
-  mapEmbedUrl: string | null | undefined
+  mapEmbedUrl?: string | null
+  location?: CampusLocation | null
 }>()
 
-/**
- * Parse the map URL from either:
- * 1. A plain URL string (starts with http)
- * 2. A full <iframe> HTML string — extract the src attribute
- */
-const parsedMapSrc = computed<string | null>(() => {
+const iframeReady = ref(false)
+
+const parsedCmsEmbed = computed<string | null>(() => {
   const raw = props.mapEmbedUrl?.trim()
   if (!raw) return null
-
-  // Already a plain URL
   if (raw.startsWith('http')) return raw
-
-  // Try to extract src="..." from iframe HTML
   const srcMatch = raw.match(/src=["']([^"']+)["']/)
-  if (srcMatch?.[1]) return srcMatch[1]
+  return srcMatch?.[1] || null
+})
 
-  return null
+/** Alamat lokasi diprioritaskan; embed CMS hanya fallback terakhir. */
+const parsedMapSrc = computed<string | null>(() => {
+  if (props.location) {
+    const fromAddress = mapsEmbedUrl(props.location)
+    if (fromAddress) return fromAddress
+  }
+  return parsedCmsEmbed.value
 })
 
 const hasMap = computed(() => !!parsedMapSrc.value)
+const directions = computed(() =>
+  props.location ? mapsDirectionsUrl(props.location) : null
+)
+
+onMounted(() => {
+  requestAnimationFrame(() => {
+    iframeReady.value = true
+  })
+})
 </script>
 
 <template>
-  <div class="contact-map-wrapper">
-    <!-- Map iframe -->
+  <div class="c-map">
     <iframe
-      v-if="hasMap"
+      v-if="hasMap && iframeReady"
       :src="parsedMapSrc!"
-      class="contact-map-iframe"
+      class="c-map-iframe"
       allowfullscreen
       loading="lazy"
       referrerpolicy="no-referrer-when-downgrade"
-      title="Peta Lokasi Kampus Utama"
-    ></iframe>
+      title="Peta lokasi Kampus Utama"
+    />
 
-    <!-- Placeholder when no map URL -->
-    <div v-else class="contact-map-placeholder">
-      <div class="contact-map-placeholder__icon">
-        <svg width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="28" cy="28" r="28" fill="currentColor" fill-opacity="0.08"/>
-          <path
-            d="M28 14C22.477 14 18 18.477 18 24C18 31.5 28 42 28 42C28 42 38 31.5 38 24C38 18.477 33.523 14 28 14ZM28 28C25.791 28 24 26.209 24 24C24 21.791 25.791 20 28 20C30.209 20 32 21.791 32 24C32 26.209 30.209 28 28 28Z"
-            fill="currentColor"
-          />
-        </svg>
-      </div>
-      <p class="contact-map-placeholder__text">Peta lokasi kampus utama belum tersedia.</p>
-      <p class="contact-map-placeholder__hint">Silakan tambahkan Google Maps embed URL di panel admin.</p>
+    <div
+      v-if="!hasMap || !iframeReady"
+      class="c-map-placeholder"
+      :class="{ 'c-map-placeholder--overlay': hasMap && !iframeReady }"
+    >
+      <i class="las la-map-marker c-map-placeholder-icon" aria-hidden="true" />
+      <p class="c-map-placeholder-text">
+        {{ hasMap ? 'Memuat peta…' : 'Peta lokasi kampus utama belum tersedia.' }}
+      </p>
+      <a
+        v-if="!hasMap && directions"
+        :href="directions"
+        class="c-map-fallback-btn"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Buka di Google Maps
+      </a>
     </div>
   </div>
 </template>
+
+<style scoped>
+.c-map {
+  --c-accent: var(--brand-accent, #ea5501);
+  --c-ink: #1b2134;
+  --c-text: #6b7080;
+  --c-line: #ececef;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  background: #f3f4f6;
+  overflow: hidden;
+}
+
+.c-map-iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.c-map-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: #f3f4f6;
+  color: var(--c-text);
+}
+
+.c-map-placeholder--overlay {
+  background: #f3f4f6;
+}
+
+.c-map-placeholder-icon {
+  font-size: 40px;
+  color: var(--c-accent);
+  line-height: 1;
+}
+
+.c-map-placeholder-text {
+  margin: 0;
+  font-size: 14px;
+  max-width: 280px;
+  line-height: 1.5;
+}
+
+.c-map-fallback-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 18px;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--c-accent);
+  text-decoration: none;
+  border-radius: 0;
+}
+
+.c-map-fallback-btn:hover,
+.c-map-fallback-btn:focus-visible {
+  background: var(--brand-accent-hover, #d14a01);
+}
+
+.c-map-fallback-btn:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 639.98px) {
+  .c-map {
+    min-height: 320px;
+  }
+}
+</style>
