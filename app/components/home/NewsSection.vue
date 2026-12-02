@@ -27,7 +27,7 @@ const props = defineProps({
   },
   limit: {
     type: Number,
-    default: 3
+    default: 6
   }
 })
 

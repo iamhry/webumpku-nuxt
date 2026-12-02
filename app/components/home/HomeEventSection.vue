@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { useI18n, useLocalePath, useAsyncData } from '#imports'
-import { useEvents } from '~/composables/useEvents'
+import { ref, computed } from 'vue'
+import { useLocalePath, useAsyncData, useNuxtApp } from '#imports'
+import { eventService } from '~/services/events'
+import type { EventItem, GetEventsParams } from '~/types/event'
 import EventCard from '~/components/event/EventCard.vue'
 
 // Import custom homepage event styling (UNSW Key dates style)
 import '~/assets/css/event-home.css'
 
+const MAX_EVENTS = 3
+
 const { locale } = useLocale()
 const localePath = useLocalePath()
-const { events, loading, fetchEventsList } = useEvents()
 
 // Filter category state
 const activeCategory = ref<string>('')
@@ -23,43 +25,71 @@ const filterItems = computed(() => [
   { value: 'competition', label: locale.value === 'en' ? 'Competitions' : 'Kompetisi' }
 ])
 
-// Fetch initial events (3 upcoming events)
-await useAsyncData('homepage-new-events-data', async () => {
-  await fetchEventsList({
-    upcoming: true,
-    per_page: 3,
-    locale: locale.value,
-    category: activeCategory.value || undefined
-  })
-  return true
-})
+const nuxtApp = useNuxtApp()
+// eventService uses composables, which lose the Nuxt context after the first await.
+const getEvents = (params: GetEventsParams) => nuxtApp.runWithContext(() => eventService.getEvents(params))
 
-// Filter click handler (fetches from API without page reload)
-const selectCategory = async (val: string) => {
-  activeCategory.value = val
-  await fetchEventsList({
-    upcoming: true,
-    per_page: 3,
-    category: val || undefined,
-    locale: locale.value
-  })
+const startTime = (event: EventItem) => new Date(event.event_start).getTime() || 0
+
+// The API sorts past events oldest-first, so the most recent ones sit on the last page(s).
+const fetchLatestPastEvents = async (count: number, category?: string): Promise<EventItem[]> => {
+  const query = { past: true, per_page: count, category, locale: locale.value }
+  const first = await getEvents({ ...query, page: 1 })
+  if (!first?.data?.length) return []
+
+  const lastPage = first.meta?.last_page || 1
+  const pages = [lastPage, lastPage - 1].filter(page => page > 1)
+  const rest = await Promise.all(pages.map(page => getEvents({ ...query, page })))
+
+  const unique = new Map<number, EventItem>()
+  for (const event of [...first.data, ...rest.flatMap(res => res?.data || [])]) {
+    unique.set(event.id, event)
+  }
+  return [...unique.values()].sort((a, b) => startTime(b) - startTime(a)).slice(0, count)
 }
 
-// Slice to maximum 3 items
-const homepageEvents = computed(() => {
-  if (!events.value) return []
-  return events.value.slice(0, 3)
-})
+// Used when the API rejects the upcoming/past filters: split an unfiltered list client-side.
+const pickEventsClientSide = async (category?: string): Promise<EventItem[]> => {
+  const res = await getEvents({ per_page: 100, category, locale: locale.value })
+  const startOfToday = new Date()
+  startOfToday.setHours(0, 0, 0, 0)
+  const endTime = (event: EventItem) => new Date(event.event_end || event.event_start).getTime() || 0
 
-// Watch language change to reload translations/events
-watch(locale, async (newLoc) => {
-  await fetchEventsList({
-    upcoming: true,
-    per_page: 3,
-    category: activeCategory.value || undefined,
-    locale: newLoc
-  })
-})
+  const all = res?.data || []
+  const upcoming = all
+    .filter(event => endTime(event) >= startOfToday.getTime())
+    .sort((a, b) => startTime(a) - startTime(b))
+  const past = all
+    .filter(event => endTime(event) < startOfToday.getTime())
+    .sort((a, b) => startTime(b) - startTime(a))
+  return [...upcoming, ...past].slice(0, MAX_EVENTS)
+}
+
+// Upcoming events first; while there are fewer than 3, keep showing the latest finished ones.
+const { data: homepageEvents, pending: loading } = await useAsyncData(
+  'homepage-events',
+  async () => {
+    const category = activeCategory.value || undefined
+    const upcoming = await getEvents({
+      upcoming: true,
+      per_page: MAX_EVENTS,
+      category,
+      locale: locale.value
+    })
+    if (!upcoming) return pickEventsClientSide(category)
+
+    const events = (upcoming.data || []).slice(0, MAX_EVENTS)
+    if (events.length < MAX_EVENTS) {
+      events.push(...await fetchLatestPastEvents(MAX_EVENTS - events.length, category))
+    }
+    return events
+  },
+  { default: () => [] as EventItem[], watch: [locale, activeCategory] }
+)
+
+const selectCategory = (val: string) => {
+  activeCategory.value = val
+}
 </script>
 
 <template>

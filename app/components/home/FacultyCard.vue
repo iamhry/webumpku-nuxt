@@ -17,34 +17,189 @@ const imageUrl = computed(() => {
 })
 
 const description = computed(() => {
-  if (props.faculty.description) return props.faculty.description
-  return t('faculty_section.fallback_desc', { name: props.faculty.name })
+  const plain = (props.faculty.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  return plain || t('faculty_section.fallback_desc', { name: props.faculty.name })
 })
 
-const badgeLabel = computed(() =>
-  props.faculty.short_name || t('faculty_section.label')
-)
+const websiteUrl = computed(() => {
+  const value = (props.faculty.website || '').trim()
+  if (!value) return ''
+  return /^https?:\/\//i.test(value) ? value : `https://${value}`
+})
 
-const detailTo = computed(() => localePath(`/fakultas/${props.faculty.slug}`))
+const href = computed(() => websiteUrl.value || localePath(`/fakultas/${props.faculty.slug || props.faculty.id}`))
 </script>
 
 <template>
-  <article class="faculty-hl-card">
-    <NuxtLink :to="detailTo" class="faculty-hl-card-media">
-      <img :src="imageUrl" :alt="faculty.name" loading="lazy">
-      <span class="faculty-hl-card-badge">{{ badgeLabel }}</span>
-    </NuxtLink>
-
-    <div class="faculty-hl-card-body">
-      <p v-if="faculty.short_name" class="faculty-hl-card-meta">
-        {{ faculty.short_name }}
-      </p>
-
-      <h3 class="faculty-hl-card-title">
-        <NuxtLink :to="detailTo">{{ faculty.name }}</NuxtLink>
-      </h3>
-
-      <p class="faculty-hl-card-excerpt">{{ description }}</p>
+  <NuxtLink
+    :to="href"
+    :target="websiteUrl ? '_blank' : undefined"
+    :rel="websiteUrl ? 'noopener noreferrer' : undefined"
+    class="fac-card"
+  >
+    <div class="fac-card-media">
+      <img :src="imageUrl" :alt="faculty.name" loading="lazy" decoding="async">
+      <span class="fac-card-link-mark" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 17L17 7" />
+          <path d="M8 7h9v9" />
+        </svg>
+      </span>
     </div>
-  </article>
+
+    <span v-if="faculty.short_name" class="fac-card-eyebrow">{{ faculty.short_name }}</span>
+    <h3 class="fac-card-title">{{ faculty.name }}</h3>
+    <p class="fac-card-desc">{{ description }}</p>
+  </NuxtLink>
 </template>
+
+<style scoped>
+.fac-card {
+  --fac-accent: var(--brand-accent, #ea5501);
+  --fac-ink: #1b2134;
+  --fac-text: #6b7080;
+  --fac-hover: #fcfcfd;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: 100%;
+  padding: 40px 32px 44px;
+  color: inherit;
+  text-decoration: none;
+  background: transparent;
+  transition: background 0.3s ease;
+}
+
+.fac-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--fac-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.3s ease;
+  pointer-events: none;
+}
+
+.fac-card:hover,
+.fac-card:focus-visible {
+  background: var(--fac-hover);
+  outline: none;
+}
+
+.fac-card:hover::before,
+.fac-card:focus-visible::before {
+  transform: scaleX(1);
+}
+
+.fac-card:focus-visible {
+  outline: 2px solid var(--fac-accent);
+  outline-offset: -2px;
+}
+
+.fac-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #f3f4f6;
+  border: 1px solid #ececef;
+  margin-bottom: 20px;
+}
+
+.fac-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fac-card:hover .fac-card-media img {
+  transform: scale(1.03);
+}
+
+.fac-card-link-mark {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: var(--brand-accent, #ea5501);
+  color: #fff;
+  pointer-events: none;
+}
+
+.fac-card-link-mark svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.fac-card-eyebrow {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fac-accent);
+}
+
+.fac-card-title {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--fac-ink);
+}
+
+.fac-card-desc {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--fac-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 639.98px) {
+  .fac-card {
+    padding: 28px 20px;
+  }
+
+  .fac-card-title {
+    font-size: 16px;
+  }
+
+  .fac-card-link-mark {
+    width: 36px;
+    height: 36px;
+  }
+
+  .fac-card-link-mark svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fac-card,
+  .fac-card::before,
+  .fac-card-media img {
+    transition: none !important;
+  }
+}
+</style>

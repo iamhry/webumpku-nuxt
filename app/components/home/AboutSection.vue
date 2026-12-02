@@ -37,15 +37,37 @@
               v-html="content"
             />
 
-            <div
-              v-if="ctaUrl && ctaText"
-              class="about-spotlight-actions"
-            >
-              <NuxtLink
-                :to="ctaUrl"
+            <div class="about-spotlight-actions">
+              <a
+                v-if="cta.external"
+                :href="cta.href"
+                target="_blank"
+                rel="noopener noreferrer"
                 class="about-spotlight-btn"
               >
                 <span>{{ ctaText }}</span>
+                <i
+                  class="las la-arrow-right"
+                  aria-hidden="true"
+                />
+              </a>
+              <NuxtLink
+                v-else
+                :to="cta.href"
+                class="about-spotlight-btn"
+              >
+                <span>{{ ctaText }}</span>
+                <i
+                  class="las la-arrow-right"
+                  aria-hidden="true"
+                />
+              </NuxtLink>
+
+              <NuxtLink
+                :to="localePath(RECTOR_PAGE)"
+                class="about-spotlight-link"
+              >
+                {{ locale === 'en' ? "Rector's welcome" : 'Sambutan Rektor' }}
                 <i
                   class="las la-arrow-right"
                   aria-hidden="true"
@@ -91,6 +113,11 @@ const props = defineProps<{
 
 const { getImageUrl } = useMedia()
 const { locale } = useLocale()
+const localePath = useLocalePath()
+
+const ABOUT_PAGE = '/page/sejarah-universitas'
+const RECTOR_PAGE = '/page/sambutan-rektor'
+const OWN_HOSTS = ['umpku.ac.id', 'www.umpku.ac.id', 'dev.umpku.ac.id']
 
 const title = computed(() =>
   props.section?.title ||
@@ -142,9 +169,21 @@ const primaryImage = computed(() => {
 const experienceYear = computed(() => props.section?.settings?.experience_year)
 
 const ctaText = computed(() =>
-  props.section?.button_text || (locale.value === 'en' ? 'Explore' : 'Jelajahi')
+  props.section?.button_text || (locale.value === 'en' ? 'Get to know UMPKU' : 'Kenali UMPKU')
 )
-const ctaUrl = computed(() => props.section?.button_url || '/profil')
+
+const cta = computed(() => {
+  let target = (props.section?.button_url || '').trim()
+
+  if (/^https?:\/\//i.test(target)) {
+    const url = new URL(target)
+    if (!OWN_HOSTS.includes(url.hostname)) return { href: target, external: true }
+    target = `${url.pathname}${url.search}${url.hash}`
+  }
+
+  if (!target || target === '/' || target === '#') target = ABOUT_PAGE
+  return { href: localePath(target), external: false }
+})
 
 const isValid = computed(() => {
   if (!props.section) return true
@@ -164,13 +203,6 @@ const isValid = computed(() => {
   background-repeat: no-repeat;
   background-position: center center;
   background-size: cover;
-  background-attachment: scroll;
-}
-
-@media (min-width: 992px) {
-  .about-spotlight {
-    background-attachment: fixed;
-  }
 }
 
 /* Overlay gradient seimbang agar teks kontras dan background kanan tetap hidup */
@@ -256,17 +288,52 @@ const isValid = computed(() => {
 }
 
 .about-spotlight-body :deep(p),
-.about-spotlight-body :deep(span),
-.about-spotlight-body :deep(li),
 .about-spotlight-body :deep(div) {
   color: #f1f5f9;
   margin: 0 0 1rem;
 }
 
 .about-spotlight-body :deep(ul) {
-  list-style: disc;
-  padding-left: 1.25rem;
-  margin-bottom: 1rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 1.75rem;
+  list-style: none;
+  padding: 0;
+  margin: 1.75rem 0 0;
+}
+
+.about-spotlight-body :deep(li) {
+  position: relative;
+  margin: 0;
+  padding-left: 2rem;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.about-spotlight-body :deep(li)::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.15em;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: #ea5501 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='white'%3E%3Cpath fill-rule='evenodd' d='M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z' clip-rule='evenodd'/%3E%3C/svg%3E") center / 0.8rem no-repeat;
+}
+
+.about-spotlight-body :deep(li strong),
+.about-spotlight-body :deep(li b) {
+  display: block;
+  margin-bottom: 0.15rem;
+  color: #ffffff;
+  font-size: 0.975rem;
+  font-weight: 600;
+}
+
+.about-spotlight-body :deep(li p) {
+  margin: 0;
+  color: inherit;
 }
 
 .about-spotlight-body :deep(.about-signoff) {
@@ -289,7 +356,37 @@ const isValid = computed(() => {
 
 /* Button CTA */
 .about-spotlight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.75rem;
   margin-top: 2rem;
+}
+
+.about-spotlight-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-underline-offset: 5px;
+  transition: text-decoration-color 0.2s ease;
+}
+
+.about-spotlight-link:hover {
+  color: #ffffff;
+  text-decoration-color: #ffffff;
+}
+
+.about-spotlight-link i {
+  transition: transform 0.25s ease;
+}
+
+.about-spotlight-link:hover i {
+  transform: translateX(4px);
 }
 
 .about-spotlight-btn {
@@ -349,18 +446,12 @@ const isValid = computed(() => {
   display: block;
   /* Drop shadow halus agar figur mahasiswa kontras dengan background gelap */
   filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.45));
-  transition: transform 0.4s ease;
-}
-
-.about-spotlight-media:hover .about-spotlight-media-frame img {
-  transform: scale(1.02);
 }
 
 /* Responsive Breakpoints */
 @media (max-width: 991px) {
   .about-spotlight {
     padding: 56px 0;
-    background-attachment: scroll;
   }
 
   .about-spotlight::before {
@@ -401,12 +492,18 @@ const isValid = computed(() => {
   .about-spotlight-media-frame img {
     max-height: 320px;
   }
+
+  .about-spotlight-body :deep(ul) {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .about-spotlight-btn,
   .about-spotlight-btn i,
-  .about-spotlight-media-frame img {
+  .about-spotlight-link,
+  .about-spotlight-link i {
     transition: none;
     transform: none !important;
   }

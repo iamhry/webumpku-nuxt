@@ -12,9 +12,9 @@
         <HeroSlider v-if="section.type === 'hero'" />
         <ReputationSection v-else-if="section.type === 'reputation'" />
         <HomeQuickAccessSection v-else-if="false && section.type === 'campus_services'" />
-        <AboutSection v-else-if="section.type === 'about'" :section="section" />
+        <WhyUsSection v-else-if="section.type === 'about'" :section="section" />
         <!-- <QuickAccessSection v-else-if="section.type === 'quick_access'" /> -->
-        <StatisticsSection v-else-if="section.type === 'statistics'" />
+        <StatsSection v-else-if="section.type === 'statistics'" :section="section" />
         <FacultySection v-else-if="section.type === 'faculties'" :section="section" />
         <HomeStudyProgramsSection v-else-if="section.type === 'study_programs'" :section="section" />
         <HomeEventSection v-else-if="section.type === 'events'" />
@@ -23,7 +23,7 @@
           v-else-if="section.type === 'news'"
           :title="section.title"
           :subtitle="section.subtitle"
-          :limit="section.settings?.limit || 3"
+          :limit="section.settings?.limit || 6"
         />
         <ProjectOne v-else-if="section.type === 'gallery'" />
         <FeatureOne v-else-if="section.type === 'sdgs' || section.type === 'partners'" />
@@ -37,14 +37,14 @@
     <div v-else>
       <HeroOne/>
       <ReputationSection/>
-      <AboutSection/>
+      <WhyUsSection/>
       <FeatureOne/>
       <ProjectOne/>
       <TestimonialOne/>
       <ChooseOne/>
-      <StatisticsSection/>
       <HomeStudyProgramsSection/>
       <FacultySection/>
+      <StatsSection/>
       <HomeEventSection/>
       <!-- <QuickAccessSection/> -->
       <CampusGallerySection/>
@@ -59,10 +59,10 @@ import { computed } from 'vue'
 import { useHomepage } from '~/composables/useHomepage'
 import HeroOne from '~/components/heroarea/HeroOne.vue'
 import HomeJourneySection from '~/components/home/HomeJourneySection.vue'
-import AboutSection from '~/components/home/AboutSection.vue'
+import WhyUsSection from '~/components/home/WhyUsSection.vue'
 import QuickAccessSection from '~/components/home/QuickAccessSection.vue'
 import FeatureOne from '~/components/feature/FeatureOne.vue'
-import StatisticsSection from '~/components/home/StatisticsSection.vue'
+import StatsSection from '~/components/home/StatsSection.vue'
 import ProjectOne from '~/components/project/ProjectOne.vue'
 import TestimonialOne from '~/components/testimonial/TestimonialOne.vue'
 import ChooseOne from '~/components/chooseus/ChooseOne.vue'
@@ -82,9 +82,6 @@ const orderedSections = computed(() => {
   if (!sections.value) return []
   const items = [...sections.value]
   
-  const statsIndex = items.findIndex(s => s.type === 'statistics')
-  const newsIndex = items.findIndex(s => s.type === 'news')
-  
   // Reputation immediately below hero, then journey
   const existingReputationIndex = items.findIndex(s => s.type === 'reputation')
   const reputationItem = existingReputationIndex !== -1
@@ -98,24 +95,17 @@ const orderedSections = computed(() => {
     items.unshift(reputationItem, { id: 'injected-journey', type: 'journey' } as any)
   }
 
-  // Jika statistics ada setelah news, pindahkan statistics ke tepat sebelum news
-  if (statsIndex !== -1 && newsIndex !== -1 && statsIndex > newsIndex) {
-    const statsItem = items.splice(statsIndex, 1)[0]
-    const newNewsIndex = items.findIndex(s => s.type === 'news')
-    items.splice(newNewsIndex, 0, statsItem)
+  const studyProgramsIndex = items.findIndex(s => s.type === 'study_programs')
+  if (studyProgramsIndex !== -1) {
+    const [studyProgramsItem] = items.splice(studyProgramsIndex, 1)
+    const facultiesForPrograms = items.findIndex(s => s.type === 'faculties')
+    if (facultiesForPrograms !== -1) {
+      // + 1 agar posisinya berada tepat di bawah faculties
+      items.splice(facultiesForPrograms + 1, 0, studyProgramsItem)
+    } else {
+      items.push(studyProgramsItem)
+    }
   }
-  
-const studyProgramsIndex = items.findIndex(s => s.type === 'study_programs')
-if (studyProgramsIndex !== -1) {
-  const [studyProgramsItem] = items.splice(studyProgramsIndex, 1)
-  const facultiesForPrograms = items.findIndex(s => s.type === 'faculties')
-  if (facultiesForPrograms !== -1) {
-    // + 1 agar posisinya berada tepat di bawah faculties
-    items.splice(facultiesForPrograms + 1, 0, studyProgramsItem)
-  } else {
-    items.push(studyProgramsItem)
-  }
-}
 
   // Campus services stay in the academic block (above faculties), not under hero
   const studyOrFacultiesIndex = items.findIndex(
@@ -138,6 +128,24 @@ if (studyProgramsIndex !== -1) {
     items.push({ id: 'injected-events', type: 'events' } as any)
   }
 
+  // Statistik tepat di atas Agenda / events
+  const existingStatsIndex = items.findIndex(s => s.type === 'statistics')
+  const statsItem = existingStatsIndex !== -1
+    ? items.splice(existingStatsIndex, 1)[0]
+    : ({ id: 'injected-statistics', type: 'statistics' } as any)
+
+  const eventsForStats = items.findIndex(s => s.type === 'events')
+  if (eventsForStats !== -1) {
+    items.splice(eventsForStats, 0, statsItem)
+  } else {
+    const newsForStats = items.findIndex(s => s.type === 'news')
+    if (newsForStats !== -1) {
+      items.splice(newsForStats, 0, statsItem)
+    } else {
+      items.push(statsItem)
+    }
+  }
+
   // Layanan Cepat UMPKU — directly below agenda/events
   const existingQuickAccessIndex = items.findIndex(s => s.type === 'quick_access')
   const quickAccessItem = existingQuickAccessIndex !== -1
@@ -155,7 +163,7 @@ if (studyProgramsIndex !== -1) {
       items.push(quickAccessItem)
     }
   }
-  
+
   // Inject campus gallery after Layanan Cepat (or after events if QA missing)
   const galleryAnchorIndex = items.findIndex(s => s.type === 'quick_access')
   const eventsForGallery = items.findIndex(s => s.type === 'events')
@@ -171,7 +179,7 @@ if (studyProgramsIndex !== -1) {
   } else {
     items.push({ id: 'injected-campus-gallery', type: 'campus_gallery' } as any)
   }
-  
+
   return items
 })
 

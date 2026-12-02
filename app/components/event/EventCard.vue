@@ -69,6 +69,14 @@ const timeRangeText = computed(() => {
   return range + ' WIB'
 })
 
+const isPast = computed(() => {
+  const end = new Date(props.event.event_end || props.event.event_start)
+  if (isNaN(end.getTime())) return false
+  const startOfToday = new Date()
+  startOfToday.setHours(0, 0, 0, 0)
+  return end < startOfToday
+})
+
 // Category label mappings
 const categoryLabel = computed(() => {
   const cat = (props.event.category || '').toLowerCase().trim()
@@ -82,7 +90,7 @@ const categoryLabel = computed(() => {
 </script>
 
 <template>
-  <div class="home-event-unsw-card fade-up-item">
+  <div class="home-event-unsw-card fade-up-item" :class="{ 'is-past': isPast }">
     
     <!-- Left: Solid Yellow Date Box -->
     <div class="home-event-unsw-date-box">
@@ -93,7 +101,12 @@ const categoryLabel = computed(() => {
 
     <!-- Right: Content Details -->
     <div class="home-event-unsw-content">
-      <span class="home-event-unsw-category">{{ categoryLabel }}</span>
+      <span class="home-event-unsw-category">
+        {{ categoryLabel }}
+        <span v-if="isPast" class="event-past-badge">
+          {{ locale === 'en' ? 'Completed' : 'Telah berlangsung' }}
+        </span>
+      </span>
       
       <h3 class="home-event-unsw-title">
         <NuxtLink :to="eventDetailUrl" class="text-dark d-block stretched-link" style="text-decoration: none;">
@@ -110,7 +123,7 @@ const categoryLabel = computed(() => {
         
         <div>
           <a 
-            v-if="props.event.registration_url" 
+            v-if="props.event.registration_url && !isPast" 
             :href="props.event.registration_url" 
             target="_blank" 
             rel="noopener noreferrer" 
@@ -147,5 +160,19 @@ const categoryLabel = computed(() => {
   left: 0;
   z-index: 1;
   content: "";
+}
+
+.event-past-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: middle;
 }
 </style>

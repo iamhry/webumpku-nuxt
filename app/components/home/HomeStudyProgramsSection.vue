@@ -1,35 +1,10 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useAsyncData, useLocalePath } from '#imports'
 import { useLocale } from '~/composables/useLocale'
 import { studyProgramService } from '~/services/study-programs'
 import type { HomepageSection } from '~/types/homepage'
-
-interface StudyProgramItem {
-  id: string | number
-  name: string
-  slug: string
-  degree?: string
-  degree_level?: string
-  faculty?: {
-    id?: string | number
-    name?: string
-    code?: string
-  }
-  faculty_name?: string
-  faculty_code?: string
-  accreditation?: string
-  website?: string
-  web?: string
-  url?: string
-  link?: string
-  website_url?: string
-  site?: string
-  meta?: {
-    website?: string
-    url?: string
-  }
-}
+import type { StudyProgram } from '~/types/study-program'
 
 const props = defineProps<{
   section?: HomepageSection
@@ -44,622 +19,466 @@ const { data: programsData, pending } = await useAsyncData(
   { watch: [locale] }
 )
 
-const rawPrograms = computed<StudyProgramItem[]>(() => {
-  if (Array.isArray(programsData.value)) return programsData.value
-  if (programsData.value && Array.isArray((programsData.value as any).data)) {
-    return (programsData.value as any).data
+const programs = computed<StudyProgram[]>(() => {
+  const value = programsData.value as unknown
+  if (Array.isArray(value)) return value
+  if (value && Array.isArray((value as { data?: StudyProgram[] }).data)) {
+    return (value as { data: StudyProgram[] }).data
   }
   return []
 })
 
-// State Filter & Pencarian
+const isEn = computed(() => locale.value === 'en')
+const INITIAL_LIMIT = 6
+
 const searchQuery = ref('')
 const selectedFaculty = ref('ALL')
 const isExpanded = ref(false)
-const INITIAL_LIMIT = 6
 
-// Daftar Fakultas Resmi UMPKU beserta Pemetaan Program Studi
-const FACULTIES_CONFIG = [
-  {
-    code: 'FIK',
-    name: 'Fakultas Ilmu Kesehatan',
-    website: 'https://fik.umpku.ac.id',
-    keywords: [
-      'kebidanan',
-      'keperawatan',
-      'gizi',
-      'anestesi',
-      'ners',
-      'bidan',
-      'farmasi',
-      'kesehatan'
-    ]
-  },
-  {
-    code: 'FST',
-    name: 'Fakultas Sains dan Teknologi',
-    website: 'https://fst.umpku.ac.id',
-    keywords: [
-      'informatika',
-      'elektromedis',
-      'komputer',
-      'sistem informasi',
-      'rekayasa'
-    ]
-  },
-  {
-    code: 'FESH',
-    name: 'Fakultas Ekonomi dan Sosial Humaniora',
-    website: 'https://fesh.umpku.ac.id',
-    keywords: [
-      'psikologi',
-      'psikolgi',
-      'manajemen',
-      'hukum',
-      'ekonomi',
-      'bisnis',
-      'akuntansi'
-    ]
-  }
-]
-
-// Mapping URL Hardcoded Resmi masing-masing Program Studi UMPKU
-const PRODI_WEBSITES: Record<string, string> = {
-  // Fakultas Ilmu Kesehatan (FIK)
-  'd3 keperawatan': 'https://d3keperawatan.umpku.ac.id',
-  's1 keperawatan': 'https://keperawatan.umpku.ac.id',
-  's1 kebidanan': 'https://kebidanan.umpku.ac.id',
-  's1 gizi': 'https://gizi.umpku.ac.id',
-  'd4 keperawatan anestesiologi': 'https://anestesi.umpku.ac.id',
-  'anestesiologi': 'https://anestesi.umpku.ac.id',
-  'anestesi': 'https://anestesi.umpku.ac.id',
-  'profesi ners': 'https://keperawatan.umpku.ac.id',
-  'profesi bidan': 'https://kebidanan.umpku.ac.id',
-
-  // Fakultas Sains dan Teknologi (FST)
-  's1 informatika': 'https://informatika.umpku.ac.id',
-  'informatika': 'https://informatika.umpku.ac.id',
-  'd4 teknologi rekayasa elektromedis': 'https://elektromedis.umpku.ac.id',
-  'elektromedis': 'https://elektromedis.umpku.ac.id',
-
-  // Fakultas Ekonomi dan Sosial Humaniora (FESH)
-  's1 psikologi': 'https://psikologi.umpku.ac.id',
-  'psikologi': 'https://psikologi.umpku.ac.id',
-  's1 manajemen': 'https://manajemen.umpku.ac.id',
-  'manajemen': 'https://manajemen.umpku.ac.id',
-  's1 hukum': 'https://fesh.umpku.ac.id',
-  'hukum': 'https://fesh.umpku.ac.id'
-}
-
-// Resolver Fakultas berdasarkan konfigurasi resmi institusi
-const resolveFaculty = (p: StudyProgramItem) => {
-  if (p.faculty_code && p.faculty_name && p.faculty_code.toUpperCase() !== 'FAKU' && p.faculty_code.toUpperCase() !== 'UMPKU') {
-    return { code: p.faculty_code.toUpperCase(), name: p.faculty_name }
-  }
-
-  const searchTarget = `${p.name || ''} ${p.faculty_name || ''} ${p.faculty?.name || ''}`.toLowerCase()
-
-  for (const fac of FACULTIES_CONFIG) {
-    if (fac.keywords.some((kw) => searchTarget.includes(kw))) {
-      return { code: fac.code, name: fac.name }
-    }
-  }
-
-  if (searchTarget.includes('sains') || searchTarget.includes('teknologi')) {
-    return { code: 'FST', name: 'Fakultas Sains dan Teknologi' }
-  }
-  if (searchTarget.includes('kesehatan')) {
-    return { code: 'FIK', name: 'Fakultas Ilmu Kesehatan' }
-  }
-  if (searchTarget.includes('ekonomi') || searchTarget.includes('sosial') || searchTarget.includes('humaniora')) {
-    return { code: 'FEKOSHUM', name: 'Fakultas Ekonomi dan Sosial Humaniora' }
-  }
-
-  return { code: 'FIK', name: 'Fakultas Ilmu Kesehatan' }
-}
-
-// Resolver Website URL: 1. API -> 2. Hardcoded Prodi -> 3. Fallback Fakultas -> 4. Fallback Internal
-const getProgramUrl = (program: StudyProgramItem): string => {
-  if (!program) return '#'
-
-  // 1. Ambil dari field API/Database
-  const candidate =
-    program.website ||
-    program.web ||
-    program.url ||
-    program.link ||
-    program.website_url ||
-    program.site ||
-    program.meta?.website ||
-    program.meta?.url ||
-    ''
-
-  if (typeof candidate === 'string' && candidate.trim()) {
-    const trimmed = candidate.trim()
-    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
-  }
-
-  // 2. Cocokkan dengan data hardcoded mapping prodi UMPKU (case-insensitive)
-  const targetText = `${program.name || ''} ${program.slug || ''}`.toLowerCase().replace(/[-_]/g, ' ')
-  
-  for (const [key, url] of Object.entries(PRODI_WEBSITES)) {
-    if (targetText.includes(key.toLowerCase())) {
-      return url
-    }
-  }
-
-  // 3. Fallback ke portal website fakultas masing-masing
-  const faculty = resolveFaculty(program)
-  const facMatch = FACULTIES_CONFIG.find((f) => f.code === faculty.code)
-  if (facMatch && facMatch.website) {
-    return facMatch.website
-  }
-
-  // 4. Fallback ke rute lokal Nuxt
-  return localePath(`/program-studi/${program.slug}`)
-}
-
-const isExternalUrl = (url: string): boolean => {
-  return /^https?:\/\//i.test(url)
-}
-
-// Opsi Fakultas yang selalu lengkap sesuai konfigurasi institusi
-const facultyOptions = computed(() => {
-  return FACULTIES_CONFIG.map((f) => ({ code: f.code, name: f.name }))
+watch([searchQuery, selectedFaculty], () => {
+  isExpanded.value = false
 })
 
-// Filter data berdasarkan keyword dan fakultas terpilih
+const facultyCode = (p: StudyProgram) => (p.faculty?.short_name || '').toUpperCase()
+
+const facultyTabs = computed(() => {
+  const tabs = new Map<string, { code: string, name: string, count: number }>()
+  for (const p of programs.value) {
+    const code = facultyCode(p)
+    if (!code) continue
+    const tab = tabs.get(code)
+    if (tab) tab.count++
+    else tabs.set(code, { code, name: p.faculty?.name || code, count: 1 })
+  }
+  return [...tabs.values()]
+})
+
+const programTitle = (p: StudyProgram) => {
+  const name = (p.name || '').trim()
+  const degree = (p.degree || '').trim()
+  if (degree && name.toLowerCase().startsWith(`${degree.toLowerCase()} `)) {
+    return name.slice(degree.length).trim()
+  }
+  return name
+}
+
+const accreditationLabel = (p: StudyProgram) => {
+  return (p.accreditation || '').replace(/^[A-C]\s*-\s*/i, '').trim()
+}
+
+const accreditationTone = (label: string) => {
+  const value = label.toLowerCase()
+  if (value.includes('unggul')) return 'excellent'
+  if (value.includes('sekali')) return 'very-good'
+  return 'good'
+}
+
+const programLink = (p: StudyProgram) => localePath({ name: 'program-studi-slug', params: { slug: p.slug } })
+
 const filteredPrograms = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
-  return rawPrograms.value.filter((p) => {
-    const faculty = resolveFaculty(p)
-    const matchQuery =
-      !query ||
-      p.name?.toLowerCase().includes(query) ||
-      p.degree?.toLowerCase().includes(query) ||
-      faculty.name.toLowerCase().includes(query)
-
-    const matchFaculty =
-      selectedFaculty.value === 'ALL' ||
-      faculty.code === selectedFaculty.value.toUpperCase()
-
-    return matchQuery && matchFaculty
+  return programs.value.filter((p) => {
+    const matchFaculty = selectedFaculty.value === 'ALL' || facultyCode(p) === selectedFaculty.value
+    if (!matchFaculty) return false
+    if (!query) return true
+    return [p.name, p.degree, p.faculty?.name, p.faculty?.short_name]
+      .some(value => value?.toLowerCase().includes(query))
   })
 })
 
+const canCollapse = computed(() =>
+  selectedFaculty.value === 'ALL' && !searchQuery.value.trim() && filteredPrograms.value.length > INITIAL_LIMIT
+)
+
 const visiblePrograms = computed(() => {
-  if (isExpanded.value) return filteredPrograms.value
+  if (!canCollapse.value || isExpanded.value) return filteredPrograms.value
   return filteredPrograms.value.slice(0, INITIAL_LIMIT)
 })
 
-const getAccreditation = (p: StudyProgramItem) => {
-  return p.accreditation || 'Unggul'
-}
+const resultAnnouncement = computed(() => {
+  const count = filteredPrograms.value.length
+  return isEn.value ? `${count} study programs found` : `${count} program studi ditemukan`
+})
 
 const title = computed(() => {
   if (props.section?.title) return props.section.title
-  return locale.value === 'en'
-    ? 'Find the Right Study Program for You'
-    : 'Temukan Program Studi yang Tepat untukmu'
+  return isEn.value ? 'Find the Right Study Program for You' : 'Temukan Program Studi yang Tepat untukmu'
 })
 
 const subtitle = computed(() => {
-  const raw = props.section?.subtitle || props.section?.content || ''
-  const plain = raw.replace(/<[^>]*>/g, '').trim()
+  const plain = (props.section?.subtitle || props.section?.content || '').replace(/<[^>]*>/g, '').trim()
   if (plain) return plain
-  const total = rawPrograms.value.length || '12'
-  return locale.value === 'en'
-    ? `${total} academic programs designed in collaboration with healthcare institutions and industries.`
-    : `${total} program studi berorientasi industri dan kesehatan holistik masa depan.`
+  const total = programs.value.length
+  const faculties = facultyTabs.value.length
+  return isEn.value
+    ? `${total} study programs across ${faculties} faculties.`
+    : `${total} program studi dari ${faculties} fakultas.`
 })
 
-const roles = computed(() => [
-  { label: locale.value === 'en' ? 'Student' : 'Mahasiswa', href: 'https://myakademik.umpku.ac.id' },
-  { label: locale.value === 'en' ? 'Admission' : 'Calon Mahasiswa', href: 'https://pmb.umpku.ac.id' },
-  { label: 'Alumni', href: 'https://cdc.umpku.ac.id' }
-])
+const resetFilters = () => {
+  searchQuery.value = ''
+  selectedFaculty.value = 'ALL'
+}
 </script>
 
 <template>
   <section class="prodi-section">
     <div class="prodi-container">
-      
-      <!-- Section Header -->
       <header class="prodi-header">
         <h2 class="prodi-title">{{ title }}</h2>
         <p class="prodi-subtitle">{{ subtitle }}</p>
       </header>
 
-      <!-- Filter & Search Toolbar -->
       <div class="prodi-toolbar">
-        <div class="prodi-filters">
+        <div class="prodi-tabs" role="tablist" :aria-label="isEn ? 'Filter by faculty' : 'Filter fakultas'">
           <button
             type="button"
-            class="filter-pill"
-            :class="{ 'filter-pill--active': selectedFaculty === 'ALL' }"
+            role="tab"
+            class="prodi-tab"
+            :class="{ 'is-active': selectedFaculty === 'ALL' }"
+            :aria-selected="selectedFaculty === 'ALL'"
             @click="selectedFaculty = 'ALL'"
           >
-            {{ locale === 'en' ? 'All' : 'Semua' }}
+            {{ isEn ? 'All' : 'Semua' }}
+            <span class="prodi-tab-count">{{ programs.length }}</span>
           </button>
-
-          <div class="select-box">
-            <select v-model="selectedFaculty" class="select-field" aria-label="Filter Fakultas">
-              <option value="ALL">{{ locale === 'en' ? 'Filter by Faculty' : 'Pilih Fakultas' }}</option>
-              <option v-for="f in facultyOptions" :key="f.code" :value="f.code">
-                {{ f.name }}
-              </option>
-            </select>
-            <svg class="select-arrow" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
-            </svg>
-          </div>
+          <button
+            v-for="tab in facultyTabs"
+            :key="tab.code"
+            type="button"
+            role="tab"
+            class="prodi-tab"
+            :class="{ 'is-active': selectedFaculty === tab.code }"
+            :aria-selected="selectedFaculty === tab.code"
+            :title="tab.name"
+            @click="selectedFaculty = tab.code"
+          >
+            {{ tab.code }}
+            <span class="prodi-tab-count">{{ tab.count }}</span>
+          </button>
         </div>
 
-        <!-- Search Bar -->
-        <div class="search-container">
-          <span class="search-icon-wrapper">
-            <svg viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd" />
-            </svg>
-          </span>
+        <label class="prodi-search">
+          <svg class="prodi-search-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd" />
+          </svg>
+          <span class="visually-hidden">{{ isEn ? 'Search study program' : 'Cari program studi' }}</span>
           <input
             v-model="searchQuery"
-            type="text"
-            :placeholder="locale === 'en' ? 'Search study program...' : 'Cari program studi...'"
-            class="search-input-field"
-          />
+            type="search"
+            class="prodi-search-input"
+            :placeholder="isEn ? 'Search study program' : 'Cari program studi'"
+          >
           <button
             v-if="searchQuery"
             type="button"
-            class="search-clear-btn"
+            class="prodi-search-clear"
+            :aria-label="isEn ? 'Clear search' : 'Hapus pencarian'"
             @click="searchQuery = ''"
-            aria-label="Hapus pencarian"
           >
-            <svg viewBox="0 0 20 20" fill="currentColor">
+            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
             </svg>
           </button>
-        </div>
+        </label>
       </div>
 
-      <!-- Loading Skeleton Grid -->
-      <div v-if="pending && !rawPrograms.length" class="prodi-grid">
-        <div v-for="i in 6" :key="i" class="prodi-skeleton-card"></div>
+      <p class="visually-hidden" aria-live="polite">{{ resultAnnouncement }}</p>
+
+      <div v-if="pending && !programs.length" class="prodi-grid" aria-hidden="true">
+        <div v-for="i in 6" :key="i" class="prodi-skeleton"></div>
       </div>
 
-      <!-- Empty State -->
       <div v-else-if="filteredPrograms.length === 0" class="prodi-empty">
-        <p>{{ locale === 'en' ? 'No study program matched your search.' : 'Tidak ada program studi yang cocok dengan kriteria pencarian.' }}</p>
+        <p>{{ isEn ? 'No study program matches your search.' : 'Tidak ada program studi yang cocok.' }}</p>
+        <button type="button" class="prodi-empty-reset" @click="resetFilters">
+          {{ isEn ? 'Reset filters' : 'Atur ulang filter' }}
+        </button>
       </div>
 
-      <!-- Cards Grid: Redirect langsung ke URL Web Prodi masing-masing -->
       <div v-else class="prodi-grid">
         <NuxtLink
           v-for="program in visiblePrograms"
           :key="program.id"
-          :to="getProgramUrl(program)"
-          :target="isExternalUrl(getProgramUrl(program)) ? '_blank' : undefined"
-          :rel="isExternalUrl(getProgramUrl(program)) ? 'noopener noreferrer' : undefined"
+          :to="programLink(program)"
           class="prodi-card"
         >
-          <!-- Top Card Meta -->
-          <div class="prodi-card-top">
-            <span
-              class="accreditation-badge"
-              :class="{
-                'accreditation-badge--gold': getAccreditation(program).toLowerCase().includes('unggul'),
-                'accreditation-badge--neutral': !getAccreditation(program).toLowerCase().includes('unggul')
-              }"
-            >
-              {{ getAccreditation(program) }}
-            </span>
-            <span class="faculty-code-tag">{{ resolveFaculty(program).code }}</span>
-          </div>
+          <span class="prodi-card-eyebrow">
+            <template v-if="program.degree">{{ program.degree }}</template>
+            <template v-if="program.degree && program.faculty?.name"> · </template>
+            <template v-if="program.faculty?.name">{{ program.faculty.name }}</template>
+          </span>
 
-          <!-- Body Info -->
-          <div class="prodi-card-body">
-            <h3 class="prodi-card-title">{{ program.name }}</h3>
-            <p class="prodi-card-meta">
-              <span>{{ resolveFaculty(program).name }}</span>
-            </p>
-          </div>
+          <h3 class="prodi-card-title">{{ programTitle(program) }}</h3>
 
-          <!-- Bottom Action Link -->
-          <div class="prodi-card-action">
-            <span class="prodi-card-link">
-              <span>{{ locale === 'en' ? 'Visit Website' : 'Kunjungi Website' }}</span>
-              <svg class="link-arrow" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd" d="M4.25 5.5a.75.75 0 0 0-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 0 0 .75-.75v-4a.75.75 0 0 1 1.5 0v4A2.25 2.25 0 0 1 12.75 17h-8.5A2.25 2.25 0 0 1 2 14.75v-8.5A2.25 2.25 0 0 1 4.25 4h4a.75.75 0 0 1 0 1.5h-4Z" clip-rule="evenodd" />
-                <path fill-rule="evenodd" d="M6.19 15.22a.75.75 0 0 0 1.06 1.06l7.5-7.5V13a.75.75 0 0 0 1.5 0V6.75A.75.75 0 0 0 15.5 6H9.25a.75.75 0 0 0 0 1.5h4.19l-7.25 7.72Z" clip-rule="evenodd" />
-              </svg>
-            </span>
-          </div>
+          <span
+            v-if="accreditationLabel(program)"
+            class="prodi-card-accreditation"
+            :class="`is-${accreditationTone(accreditationLabel(program))}`"
+          >
+            <span class="prodi-card-dot" aria-hidden="true"></span>
+            {{ isEn ? 'Accreditation' : 'Akreditasi' }} {{ accreditationLabel(program) }}
+          </span>
+
+          <span class="prodi-card-action">
+            {{ isEn ? 'View program' : 'Lihat program' }}
+            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638l-3.96-3.96a.75.75 0 1 1 1.06-1.06l5.25 5.25a.75.75 0 0 1 0 1.06l-5.25 5.25a.75.75 0 1 1-1.06-1.06l3.96-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd" />
+            </svg>
+          </span>
         </NuxtLink>
       </div>
 
-      <!-- Bottom Bar -->
-      <footer class="prodi-footer">
-        <div class="footer-left">
-          <button
-            v-if="filteredPrograms.length > INITIAL_LIMIT"
-            type="button"
-            class="btn-toggle"
-            @click="isExpanded = !isExpanded"
-          >
-            {{
-              isExpanded
-                ? (locale === 'en' ? 'Show Less' : 'Tampilkan Lebih Sedikit')
-                : (locale === 'en' ? `Show More (${filteredPrograms.length})` : `Lihat Semua Program (${filteredPrograms.length})`)
-            }}
-          </button>
-        </div>
+      <div v-if="canCollapse" class="prodi-more">
+        <button type="button" class="prodi-more-btn" @click="isExpanded = !isExpanded">
+          <template v-if="isExpanded">{{ isEn ? 'Show less' : 'Tampilkan lebih sedikit' }}</template>
+          <template v-else>{{ isEn ? `Show all ${filteredPrograms.length} programs` : `Lihat semua ${filteredPrograms.length} program studi` }}</template>
+        </button>
+      </div>
 
-        <div class="footer-right">
-          <div class="consult-group">
-            <span class="consult-text">
-              {{ locale === 'en' ? 'Need academic guidance?' : 'Belum menemukan pilihan yang cocok?' }}
-            </span>
-            <a
-              href="https://wa.me/628112636175?text=Halo%20Admin%20PMB%20UMPKU"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="consult-link"
-            >
-              {{ locale === 'en' ? 'Consult via WhatsApp' : 'Konsultasi via WhatsApp' }}
-            </a>
-          </div>
-
-          <span class="divider-line">|</span>
-
-          <div class="role-inline-group">
-            <span class="role-label">{{ locale === 'en' ? 'Portal:' : 'Akses:' }}</span>
-            <div class="role-links">
-              <a
-                v-for="role in roles"
-                :key="role.label"
-                :href="role.href"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="role-inline-link"
-              >
-                {{ role.label }}
-              </a>
-            </div>
-          </div>
-        </div>
-      </footer>
-
+      <a
+        class="prodi-consult"
+        href="https://wa.me/628112636175?text=Halo%20Admin%20PMB%20UMPKU"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span class="prodi-consult-text">
+          <strong>{{ isEn ? 'Not sure which program fits you?' : 'Belum yakin memilih program studi?' }}</strong>
+          <span>{{ isEn ? 'Talk to our admissions team for free.' : 'Konsultasikan gratis dengan tim PMB kami.' }}</span>
+        </span>
+        <span class="prodi-consult-action">
+          {{ isEn ? 'Chat on WhatsApp' : 'Chat via WhatsApp' }}
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638l-3.96-3.96a.75.75 0 1 1 1.06-1.06l5.25 5.25a.75.75 0 0 1 0 1.06l-5.25 5.25a.75.75 0 1 1-1.06-1.06l3.96-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd" />
+          </svg>
+        </span>
+      </a>
     </div>
   </section>
 </template>
 
 <style scoped>
-/* Reset Container */
 .prodi-section {
   width: 100%;
-  padding: 60px 16px 88px;
-  background-color: #fbfbfa;
+  padding: 96px 24px;
+  background-color: #f8f9fb;
   box-sizing: border-box;
 }
 
 @media (min-width: 768px) {
   .prodi-section {
-    padding: 80px 32px 104px;
+    padding-left: 48px;
+    padding-right: 48px;
   }
 }
 
 .prodi-container {
-  max-width: 1240px;
+  max-width: 1280px;
   margin: 0 auto;
 }
 
-/* Header */
 .prodi-header {
-  text-align: center;
-  max-width: 760px;
-  margin: 0 auto 40px;
+  max-width: 640px;
+  margin: 0 0 40px;
 }
 
 .prodi-title {
+  margin: 0 0 12px;
   font-size: 2rem;
-  font-weight: 800;
-  color: #0f172a;
-  letter-spacing: -0.03em;
-  line-height: 1.25;
-  margin: 0 0 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: #111827;
 }
 
 @media (min-width: 768px) {
   .prodi-title {
-    font-size: 2.6rem;
+    font-size: 2.5rem;
   }
 }
 
 .prodi-subtitle {
-  font-size: 1.05rem;
-  color: #64748b;
-  line-height: 1.6;
   margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: #4b5563;
 }
 
-/* Toolbar & Kesejajaran Flexbox */
 .prodi-toolbar {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 16px !important;
-  margin-bottom: 36px !important;
-  width: 100% !important;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 32px;
 }
 
 @media (min-width: 768px) {
   .prodi-toolbar {
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
   }
 }
 
-.prodi-filters {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: stretch !important;
-  justify-content: flex-start !important;
-  gap: 12px !important;
-  height: 44px !important;
-  flex-wrap: nowrap !important;
+.prodi-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  width: max-content;
+  max-width: 100%;
 }
 
-.filter-pill {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  height: 44px !important;
-  margin: 0 !important;
-  padding: 0 24px !important;
-  border-radius: 10px !important;
-  font-size: 14px !important;
-  font-weight: 700 !important;
-  line-height: normal !important;
-  border: 1.5px solid #0f4c81 !important;
-  background-color: #ffffff !important;
-  color: #0f4c81 !important;
-  cursor: pointer !important;
-  box-sizing: border-box !important;
-  transition: all 0.2s ease !important;
-  white-space: nowrap !important;
-  vertical-align: middle !important;
+.prodi-tabs::-webkit-scrollbar {
+  display: none;
 }
 
-.filter-pill--active {
-  background-color: #0f4c81 !important;
-  color: #ffffff !important;
+.prodi-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #4b5563;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.select-box {
-  position: relative !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  height: 44px !important;
-  margin: 0 !important;
-  box-sizing: border-box !important;
-  vertical-align: middle !important;
+.prodi-tab:hover {
+  color: #111827;
+  background: #f3f4f6;
 }
 
-.select-field {
-  appearance: none !important;
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  height: 44px !important;
-  margin: 0 !important;
-  background-color: #ffffff !important;
-  border: 1.5px solid #e2e8f0 !important;
-  border-radius: 10px !important;
-  padding: 0 40px 0 16px !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  color: #1e293b !important;
-  cursor: pointer !important;
-  outline: none !important;
-  box-sizing: border-box !important;
-  line-height: normal !important;
-  transition: border-color 0.2s ease !important;
-  vertical-align: middle !important;
+.prodi-tab.is-active {
+  background: #0b2e59;
+  color: #ffffff;
 }
 
-.select-field:focus {
-  border-color: #0f4c81 !important;
+.prodi-tab-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
 }
 
-.select-arrow {
-  position: absolute !important;
-  right: 14px !important;
-  top: 50% !important;
-  transform: translateY(-50%) !important;
-  width: 16px !important;
-  height: 16px !important;
-  color: #64748b !important;
-  pointer-events: none !important;
+.prodi-tab.is-active .prodi-tab-count {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
 }
 
-.search-container {
-  display: flex !important;
-  align-items: center !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  height: 44px !important;
-  margin: 0 !important;
-  background-color: #ffffff !important;
-  border: 1.5px solid #e2e8f0 !important;
-  border-radius: 10px !important;
-  padding: 0 14px !important;
-  box-sizing: border-box !important;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+@media (max-width: 640px) {
+  .prodi-tabs {
+    width: 100%;
+  }
+
+  .prodi-tab {
+    flex: 1;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+
+  .prodi-tab-count {
+    min-width: 18px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+}
+
+.prodi-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 46px;
+  margin: 0;
+  padding: 0 12px 0 42px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 @media (min-width: 768px) {
-  .search-container {
-    max-width: 360px !important;
+  .prodi-search {
+    max-width: 320px;
   }
 }
 
-.search-container:focus-within {
-  border-color: #0f4c81 !important;
-  box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.08) !important;
+.prodi-search:focus-within {
+  border-color: #0b2e59;
+  box-shadow: 0 0 0 3px rgba(11, 46, 89, 0.1);
 }
 
-.search-icon-wrapper {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 20px !important;
-  height: 20px !important;
-  min-width: 20px !important;
-  margin-right: 8px !important;
-  color: #94a3b8 !important;
+.prodi-search-icon {
+  position: absolute;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  color: #9ca3af;
 }
 
-.search-icon-wrapper svg {
-  width: 18px !important;
-  height: 18px !important;
-}
-
-.search-input-field {
-  flex: 1 1 auto !important;
-  height: 100% !important;
-  border: none !important;
-  outline: none !important;
-  background: transparent !important;
+/* components.css forces border/background/padding on every input with !important */
+.prodi-search .prodi-search-input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
   padding: 0 !important;
-  margin: 0 !important;
-  font-size: 13.5px !important;
-  color: #0f172a !important;
-  box-shadow: none !important;
-}
-
-.search-input-field::placeholder {
-  color: #94a3b8 !important;
-}
-
-.search-clear-btn {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none;
+  box-shadow: none;
   background: transparent !important;
-  border: none !important;
-  padding: 4px !important;
-  margin: 0 !important;
-  color: #94a3b8 !important;
-  cursor: pointer !important;
+  color: #111827 !important;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
 }
 
-.search-clear-btn svg {
-  width: 16px !important;
-  height: 16px !important;
+.prodi-search-input::placeholder {
+  color: #9ca3af;
 }
 
-/* Card Grid Layout */
+.prodi-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.prodi-search-clear {
+  display: flex;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+}
+
+.prodi-search-clear:hover {
+  color: #111827;
+}
+
+.prodi-search-clear svg {
+  width: 16px;
+  height: 16px;
+}
+
 .prodi-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -676,249 +495,234 @@ const roles = computed(() => [
 @media (min-width: 1024px) {
   .prodi-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
   }
 }
 
-/* Card Detail (Sebagai clickable link) */
 .prodi-card {
-  background-color: #ffffff;
-  border: 1.5px solid #facc15;
-  border-radius: 14px;
-  padding: 20px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  min-height: 180px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  min-height: 196px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
   box-sizing: border-box;
-  text-decoration: none !important;
-  color: inherit !important;
-  cursor: pointer;
-}
-
-@media (min-width: 768px) {
-  .prodi-card {
-    padding: 24px;
-    border-radius: 16px;
-    min-height: 195px;
-  }
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .prodi-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 14px 28px -6px rgba(234, 179, 8, 0.18);
-  border-color: #ca8a04;
+  color: inherit;
+  border-color: #0b2e59;
+  box-shadow: 0 1px 0 #0b2e59;
 }
 
-.prodi-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
+.prodi-card:focus-visible {
+  outline: 2px solid #0b2e59;
+  outline-offset: 3px;
 }
 
-.accreditation-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-
-.accreditation-badge--gold {
-  background-color: #fef08a;
-  color: #854d0e;
-}
-
-.accreditation-badge--neutral {
-  background-color: #fef9c3;
-  color: #713f12;
-}
-
-.faculty-code-tag {
-  font-size: 12px;
-  font-weight: 800;
-  color: #0f4c81;
-  letter-spacing: 0.05em;
-}
-
-.prodi-card-body {
-  flex: 1;
-  margin-bottom: 16px;
+.prodi-card-eyebrow {
+  font-size: 13px;
+  font-weight: 500;
+  color: #6b7280;
 }
 
 .prodi-card-title {
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: #0f172a;
-  letter-spacing: -0.02em;
-  margin: 0 0 6px;
-  line-height: 1.35;
+  margin: 8px 0 12px;
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: #111827;
 }
 
-@media (min-width: 768px) {
-  .prodi-card-title {
-    font-size: 1.25rem;
-  }
-}
-
-.prodi-card-meta {
+.prodi-card-accreditation {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
-  color: #64748b;
-  margin: 0;
-  line-height: 1.45;
+  font-weight: 500;
+  color: #374151;
+}
+
+.prodi-card-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+
+.prodi-card-accreditation.is-excellent .prodi-card-dot {
+  background: #16a34a;
+}
+
+.prodi-card-accreditation.is-very-good .prodi-card-dot {
+  background: #2563eb;
 }
 
 .prodi-card-action {
-  border-top: 1px solid #f1f5f9;
-  padding-top: 14px;
-}
-
-.prodi-card-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #0f4c81;
-  text-decoration: none;
-  transition: transform 0.2s ease, color 0.2s ease;
+  margin-top: auto;
+  padding-top: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0b2e59;
 }
 
-.prodi-card:hover .prodi-card-link {
-  color: #082d4d;
-  transform: translateX(3px);
+.prodi-card-action svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
 }
 
-.link-arrow {
-  width: 15px;
-  height: 15px;
+.prodi-card:hover .prodi-card-action svg {
+  transform: translateX(4px);
 }
 
-/* Skeleton & Empty */
-.prodi-skeleton-card {
-  height: 180px;
-  border-radius: 14px;
-  background-color: #e2e8f0;
+.prodi-skeleton {
+  min-height: 196px;
+  border-radius: 12px;
+  background: #eef0f3;
 }
 
 .prodi-empty {
+  padding: 56px 16px;
   text-align: center;
-  padding: 48px 16px;
-  color: #64748b;
-  font-size: 14.5px;
+  color: #6b7280;
+  background: #ffffff;
+  border: 1px dashed #d1d5db;
+  border-radius: 12px;
 }
 
-/* Footer */
-.prodi-footer {
-  margin-top: 40px;
+.prodi-empty p {
+  margin: 0 0 12px;
+}
+
+.prodi-empty-reset {
+  border: 0;
+  background: transparent;
+  color: #0b2e59;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.prodi-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+}
+
+.prodi-more-btn {
+  height: 44px;
+  padding: 0 24px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #111827;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.prodi-more-btn:hover {
+  border-color: #0b2e59;
+  background: #f3f4f6;
+}
+
+.prodi-consult {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  align-items: center;
+  gap: 16px;
+  margin-top: 48px;
+  padding: 24px 28px;
+  background: #0b2e59;
+  border-radius: 12px;
+  color: #ffffff;
+  text-decoration: none;
 }
 
-@media (min-width: 900px) {
-  .prodi-footer {
+@media (min-width: 768px) {
+  .prodi-consult {
     flex-direction: row;
+    align-items: center;
     justify-content: space-between;
   }
 }
 
-.btn-toggle {
-  padding: 10px 24px;
-  border: 1.5px solid #0f4c81;
-  background-color: #ffffff;
-  color: #0f4c81;
-  border-radius: 8px;
-  font-size: 13.5px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.btn-toggle:hover {
-  background-color: #0f4c81;
+.prodi-consult:hover {
   color: #ffffff;
 }
 
-.footer-right {
+.prodi-consult-text {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  color: #475569;
-  text-align: center;
+  gap: 4px;
 }
 
-@media (min-width: 640px) {
-  .footer-right {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
+.prodi-consult-text strong {
+  font-size: 1.1rem;
+  font-weight: 600;
 }
 
-.consult-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: center;
+.prodi-consult-text span {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.75);
 }
 
-.consult-link {
-  font-weight: 700;
-  color: #0f4c81;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.divider-line {
-  display: none;
-  color: #cbd5e1;
-}
-
-@media (min-width: 640px) {
-  .divider-line {
-    display: inline-block;
-  }
-}
-
-.role-inline-group {
+.prodi-consult-action {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-
-.role-label {
+  align-self: flex-start;
+  padding: 12px 20px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0b2e59;
+  font-size: 14px;
   font-weight: 600;
-  color: #64748b;
+  white-space: nowrap;
 }
 
-.role-links {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+@media (min-width: 768px) {
+  .prodi-consult-action {
+    align-self: center;
+  }
 }
 
-.role-inline-link {
-  font-weight: 700;
-  color: #1e293b;
-  text-decoration: none;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background-color: #edf2f7;
-  font-size: 12px;
-  transition: background-color 0.2s ease, color 0.2s ease;
+.prodi-consult-action svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
 }
 
-.role-inline-link:hover {
-  background-color: #0f4c81;
-  color: #ffffff;
+.prodi-consult:hover .prodi-consult-action svg {
+  transform: translateX(4px);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prodi-card,
+  .prodi-card-action svg,
+  .prodi-consult-action svg {
+    transition: none;
+  }
 }
 </style>

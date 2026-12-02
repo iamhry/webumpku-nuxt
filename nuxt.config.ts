@@ -13,6 +13,7 @@ export default defineNuxtConfig({
     '~/assets/css/animations.css',
     '~/assets/css/reveal.css',
     '~/assets/css/header-umpku.css',
+    '~/assets/css/header-v2.css',
   ],
 
   modules: [
@@ -35,7 +36,10 @@ runtimeConfig: {
 
     storageUrl:
       process.env.NUXT_PUBLIC_STORAGE_URL ||
-      'https://assets.umpku.ac.id'
+      'https://assets.umpku.ac.id',
+
+    // 'v2' = solid asymmetric header; 'legacy' = AppHeader lama
+    headerVariant: process.env.NUXT_PUBLIC_HEADER_VARIANT || 'v2',
   }
 },
   i18n: {

@@ -100,22 +100,25 @@ const getFlattenedChildren = (menu: any): any[] => {
 
 <template>
   <Teleport to="body">
-    <!-- BACKDROP (Z-INDEX DI BAWAH DRAWER) -->
-    <div
-      v-if="isOpen"
-      class="mob-backdrop"
-      aria-hidden="true"
-      @click="closeDrawer"
-    />
+    <Transition name="mob-fade">
+      <div
+        v-if="props.isOpen"
+        key="mob-backdrop"
+        class="mob-backdrop"
+        aria-hidden="true"
+        @click="closeDrawer"
+      />
+    </Transition>
 
-    <!-- DRAWER UTAMA -->
-    <aside
-      class="mob-drawer"
-      :class="{ 'mob-drawer--active': isOpen }"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Mobile Navigation"
-    >
+    <Transition name="mob-slide">
+      <aside
+        v-if="props.isOpen"
+        key="mob-drawer"
+        class="mob-drawer is-open"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mobile Navigation"
+      >
       <!-- HEADER -->
       <div class="mob-header">
         <div class="mob-logo" @click="handleItemClick('/')">
@@ -218,6 +221,7 @@ const getFlattenedChildren = (menu: any): any[] => {
         </a>
       </div>
     </aside>
+    </Transition>
   </Teleport>
 </template>
 
@@ -238,20 +242,33 @@ const getFlattenedChildren = (menu: any): any[] => {
   top: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
-  width: 82% !important;
+  width: min(82vw, 320px) !important;
   max-width: 320px !important;
   background-color: #ffffff !important;
   z-index: 99999 !important;
   display: flex !important;
   flex-direction: column !important;
   box-shadow: -4px 0 20px rgba(0, 0, 0, 0.2) !important;
-  transform: translateX(100%) !important;
-  transition: transform 0.28s ease !important;
   box-sizing: border-box !important;
+  pointer-events: auto !important;
 }
 
-.mob-drawer.mob-drawer--active {
-  transform: translateX(0) !important;
+.mob-fade-enter-active,
+.mob-fade-leave-active {
+  transition: opacity 0.22s ease !important;
+}
+.mob-fade-enter-from,
+.mob-fade-leave-to {
+  opacity: 0 !important;
+}
+
+.mob-slide-enter-active,
+.mob-slide-leave-active {
+  transition: transform 0.28s ease !important;
+}
+.mob-slide-enter-from,
+.mob-slide-leave-to {
+  transform: translateX(100%) !important;
 }
 
 /* HEADER */

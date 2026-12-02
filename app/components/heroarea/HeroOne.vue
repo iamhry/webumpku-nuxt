@@ -31,7 +31,7 @@ export interface HeroSlider {
 }
 
 const { locale } = useLocale()
-const { sliders, loading, fetchHeroSliders } = useHeroSliders()
+const { sliders, loading, fetchHeroSliders, reloadHeroSliders } = useHeroSliders()
 
 // Fetch data SSR compatible
 await fetchHeroSliders()
@@ -50,43 +50,13 @@ const formatFontSize = (size?: string | null) => {
   return /^\d+$/.test(size.trim()) ? `${size.trim()}px` : size.trim()
 }
 
-const rawSliders = computed<HeroSlider[]>(() => {
-  if (sliders.value && sliders.value.length > 0) {
-    return sliders.value
-  }
-  return [
-    {
-      id: 999,
-      title: 'Universitas Muhammadiyah PKU',
-      title_color: '#ffffff',
-      title_font_size: null,
-      subtitle: 'We Build only big things',
-      subtitle_color: '#ffb800',
-      subtitle_font_size: null,
-      description: 'Industrial Revolution, in modern history, the process of change from an agrarian \nand handicraft economy to one dominated by industry and machine manufacturing.',
-      description_color: '#ffffff',
-      description_font_size: null,
-      image: '/assets/img/slider/slide-1.jpg',
-      mobile_image: null,
-      button_text: 'Learn More',
-      button_url: '/about',
-      locale: locale.value,
-      text_align: 'left',
-      show_desktop: true,
-      show_mobile: true,
-      show_title_desktop: true,
-      show_title_mobile: true
-    }
-  ]
-})
-
 // Filter hanya slide yang aktif
 const finalSliders = computed<HeroSlider[]>(() => {
-  return rawSliders.value.filter(slide => isTrue(slide.show_desktop) || isTrue(slide.show_mobile))
+  return ((sliders.value || []) as HeroSlider[]).filter(slide => isTrue(slide.show_desktop) || isTrue(slide.show_mobile))
 })
 
 const initCarousel = () => {
-  const $carousel = $('.homepage-slides')
+  const $carousel = $('.homepage-slides.owl-carousel')
   if ($carousel.length === 0) return
 
   if ($carousel.hasClass('owl-loaded')) {
@@ -130,6 +100,10 @@ const initCarousel = () => {
 }
 
 onMounted(async () => {
+  // SSR fetch may have failed transiently; retry once in the browser.
+  if (finalSliders.value.length === 0) {
+    await reloadHeroSliders()
+  }
   await nextTick()
   initCarousel()
 })
@@ -143,26 +117,17 @@ watch(finalSliders, async () => {
 </script>
 
 <template>
-  <!-- Loading Placeholder -->
-  <div v-if="loading" class="homepage-slides">
-    <div class="single-slide-item">
-      <div class="hero-area-content">
-        <div class="hero-fluid-container">
-          <div class="row">
-            <div class="col-xxl-7 col-xl-8 col-lg-10 wow fadeInUp animated" data-wow-delay=".2s">
-              <div class="rs-banner-content align-left">
-                <span class="rs-banner-subtitle">
-                  <span class="subtitle-text">Loading...</span>
-                  <span class="rs-border-line"></span>
-                </span>
-                <h1 class="rs-banner-title main-title text-3xl font-bold leading-tight md:text-7xl md:max-xl:text-5xl">
-                  Memuat Konten...
-                </h1>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+  <!-- Placeholder saat memuat / data belum tersedia -->
+  <div v-if="loading || finalSliders.length === 0" class="homepage-slides" aria-busy="true">
+    <div class="single-slide-item hero-slide-fallback">
+      <img
+        src="/assets/img/slider/slide-1-rev.webp"
+        alt=""
+        class="slide-img-element"
+        loading="eager"
+        decoding="async"
+      />
+      <div class="overlay" aria-hidden="true" />
     </div>
   </div>
 

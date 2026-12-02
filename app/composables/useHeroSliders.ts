@@ -16,10 +16,13 @@ export const useHeroSliders = () => {
     })
   }
 
+  const reloadHeroSliders = () => store.loadSliders(locale.value)
+
   return {
     sliders,
     loading,
     activeSlides,
-    fetchHeroSliders
+    fetchHeroSliders,
+    reloadHeroSliders
   }
 }
