@@ -116,7 +116,7 @@ const getReadingTimeLabel = (article: any) => {
         </div>
         <div class="col-md-4 col-12 text-md-right mt-3 mt-md-0" v-reveal data-reveal="fade-right" data-reveal-delay="150">
           <NuxtLink :to="localePath('/berita')" class="home-news-header-btn">
-            {{ locale === 'en' ? 'View All News' : 'Lihat Semua Berita' }} <i class="las la-arrow-right ml-2"></i>
+            {{ t('news_section.view_all') }} <i class="las la-arrow-right ml-2"></i>
           </NuxtLink>
         </div>
       </div>
@@ -147,16 +147,16 @@ const getReadingTimeLabel = (article: any) => {
           :data-reveal-delay="index * 100"
         >
           <div class="single-blog-item news-card-clean">
-              <NuxtLink :to="`/berita/${article.slug}`" class="blog-bg">
+              <NuxtLink :to="localePath(`/berita/${article.slug}`)" class="blog-bg">
                <img :src="getImageUrl(article.featured_image)" :alt="article.title" class="featured-img">
              </NuxtLink>
             <div class="blog-content">
               <span class="news-card-tag">{{ getCategoryLabel(article) }}</span>
 
-              <h5><NuxtLink :to="`/berita/${article.slug}`">{{ article.title }}</NuxtLink></h5>
+              <h5><NuxtLink :to="localePath(`/berita/${article.slug}`)">{{ article.title }}</NuxtLink></h5>
               <p class="news-card-excerpt">{{ article.excerpt }}</p>
               <p class="blog-meta">
-                <span>{{ locale === 'en' ? 'By' : 'Oleh' }} <b class="blog-meta-author">{{ getAuthorName(article) }}</b></span>
+                <span>{{ t('news_section.by') }} <b class="blog-meta-author">{{ getAuthorName(article) }}</b></span>
                 <span class="blog-meta-dot" aria-hidden="true">&middot;</span>
                 <span class="blog-date">{{ formatDate(article.published_at) }}</span>
               </p>
@@ -165,12 +165,12 @@ const getReadingTimeLabel = (article: any) => {
                 <!-- SDG label + badges (like layout) -->
               <div class="sdg-container">
                 <template v-if="article.sdgs && article.sdgs.length">
-                  <a class="mr-1" href="/tujuan-pembangunan-berkelanjutan" data-toggle="tooltip" data-placement="bottom" title="Tujuan Pembangunan Berkelanjutan" aria-label="sdg content link">
+                  <NuxtLink class="mr-1" :to="localePath('/tujuan-pembangunan-berkelanjutan')" data-toggle="tooltip" data-placement="bottom" :title="t('sdgs')" aria-label="sdg content link">
                     <img :src="sdgsBulletUrl" alt="sdgs-label" loading="lazy" class="sdgLabelImg" style="width:90px; height:40px;" />
-                  </a>
+                  </NuxtLink>
 
                   <div v-for="goal in article.sdgs.slice(0,3)" :key="goal.id" class="sdgs-banner mr-1">
-                    <NuxtLink :to="`/tujuan-pembangunan-berkelanjutan/${goal.slug || goal.id}`" data-toggle="tooltip" data-placement="bottom" :title="`${goal.id} ${goal.title || goal.name}`" aria-label="sdg content link">
+                    <NuxtLink :to="localePath(`/tujuan-pembangunan-berkelanjutan/${goal.slug || goal.id}`)" data-toggle="tooltip" data-placement="bottom" :title="`${goal.id} ${goal.title || goal.name}`" aria-label="sdg content link">
                       <img v-if="goal.icon_image && goal.icon_image.startsWith('http')" :src="goal.icon_image" alt="sdgs-badge" loading="lazy" style="width:40px; height:40px;" />
                       <div v-else class="sdg-number-badge" :style="{ backgroundColor: goal.color || '#f5f5f5', color: goal.color ? '#fff' : '#000' }">{{ goal.id }}</div>
                     </NuxtLink>
@@ -181,7 +181,7 @@ const getReadingTimeLabel = (article: any) => {
                   </div>
                 </template>
               </div>
-                <NuxtLink :to="`/berita/${article.slug}`" class="rs-square-btn" aria-label="Read more">
+                <NuxtLink :to="localePath(`/berita/${article.slug}`)" class="rs-square-btn" :aria-label="t('read_more')">
                   <span class="icon-box">
                     <i class="las la-arrow-right icon-first"></i>
                     <i class="las la-arrow-right icon-second"></i>

@@ -30,7 +30,7 @@
 
 /* Base resets specifically for sdgs wrapper to not break existing styles */
 .sdgs-modern-wrapper {
-  font-family: 'Inter', 'Outfit', sans-serif;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
   color: var(--sdg-text-dark);
   background-color: var(--sdg-bg-light);
   line-height: 1.6;
@@ -97,9 +97,10 @@
 
 /* Layout Utilities */
 .sdgs-container {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 2rem;
+  box-sizing: content-box;
+  max-width: var(--container-max, 1456px);
+  margin-inline: auto;
+  padding-inline: var(--container-pad, 72px);
 }
 
 .sdgs-grid {

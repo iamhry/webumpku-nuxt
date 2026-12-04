@@ -208,12 +208,13 @@ const cards = computed<JourneyCard[]>(() => {
 .journey-heading {
   margin: 0 0 clamp(1.75rem, 3vw, 2.5rem);
   text-align: center;
-  font-family: var(--font-heading, sans-serif);
-  font-size: clamp(1.75rem, 3vw, 2.25rem);
-  font-weight: 750;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  font-family: var(--font-sans, sans-serif);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-heading);
+  letter-spacing: var(--ls-tighter);
   color: var(--brand-navy, #071b3a);
+  text-transform: none;
 }
 
 .journey-grid {
@@ -407,17 +408,18 @@ const cards = computed<JourneyCard[]>(() => {
 
 .journey-card-title {
   margin: 0 0 0.45rem;
-  font-size: clamp(1.15rem, 1.5vw, 1.35rem);
-  font-weight: 750;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--ls-tight);
+  text-transform: none;
 }
 
 .journey-card-desc {
   margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.45;
-  font-weight: 500;
+  font-size: var(--fs-small, 0.875rem);
+  line-height: var(--lh-body, 1.6);
+  font-weight: var(--fw-medium, 500);
 }
 
 .journey-card-visual {

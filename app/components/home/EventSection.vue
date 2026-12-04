@@ -31,15 +31,15 @@ const homepageEvents = computed(() => {
 
 <template>
   <div class="homepage-events-area section-padding bg-white">
-    <div class="container event-schedule-container">
+    <div class="container">
       <div class="row align-items-end mb-4">
         <!-- Section Header -->
         <div class="col-md-8 col-12">
           <div class="section-title mb-0">
-            <h6 style="color: var(--color-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 1px;">
+            <h6 class="home-events-kicker">
               {{ locale === 'en' ? 'Campus Agenda' : 'Agenda & Kegiatan Kampus' }}
             </h6>
-            <h2 class="mb-0" style="font-size: 36px; font-weight: 700; color: var(--color-primary);">
+            <h2 class="mb-0 home-events-title">
               {{ locale === 'en' ? 'Upcoming Events' : 'Agenda Mendatang' }}
             </h2>
           </div>
@@ -102,5 +102,22 @@ const homepageEvents = computed(() => {
 .homepage-events-area {
   position: relative;
   z-index: 10;
+}
+
+.home-events-kicker {
+  color: var(--color-secondary);
+  text-transform: uppercase;
+  font-size: var(--fs-eyebrow, 0.8125rem);
+  font-weight: var(--fw-semibold, 600);
+  letter-spacing: var(--ls-caps, 0.08em);
+}
+
+.home-events-title {
+  font-size: var(--fs-h2, clamp(1.75rem, 1.45rem + 1.5vw, 2.375rem));
+  font-weight: var(--fw-bold, 700);
+  letter-spacing: var(--ls-tighter, -0.03em);
+  line-height: var(--lh-heading, 1.15);
+  color: var(--color-primary);
+  text-transform: none;
 }
 </style>

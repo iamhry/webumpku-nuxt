@@ -3,6 +3,8 @@ import { computed, ref, onMounted } from 'vue'
 import type { CampusLocation } from '~/types/contact'
 import { mapsDirectionsUrl, mapsEmbedUrl } from '~/utils/contact'
 
+const { t } = useI18n()
+
 const props = defineProps<{
   mapEmbedUrl?: string | null
   location?: CampusLocation | null
@@ -48,7 +50,7 @@ onMounted(() => {
       allowfullscreen
       loading="lazy"
       referrerpolicy="no-referrer-when-downgrade"
-      title="Peta lokasi Kampus Utama"
+      :title="t('contact.map_title')"
     />
 
     <div
@@ -58,7 +60,7 @@ onMounted(() => {
     >
       <i class="las la-map-marker c-map-placeholder-icon" aria-hidden="true" />
       <p class="c-map-placeholder-text">
-        {{ hasMap ? 'Memuat peta…' : 'Peta lokasi kampus utama belum tersedia.' }}
+        {{ hasMap ? t('contact.map_loading') : t('contact.map_unavailable') }}
       </p>
       <a
         v-if="!hasMap && directions"
@@ -67,7 +69,7 @@ onMounted(() => {
         target="_blank"
         rel="noopener noreferrer"
       >
-        Buka di Google Maps
+        {{ t('contact.open_maps') }}
       </a>
     </div>
   </div>
@@ -123,9 +125,9 @@ onMounted(() => {
 
 .c-map-placeholder-text {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-small, 0.875rem);
   max-width: 280px;
-  line-height: 1.5;
+  line-height: var(--lh-body, 1.6);
 }
 
 .c-map-fallback-btn {
@@ -135,12 +137,13 @@ onMounted(() => {
   height: 40px;
   padding: 0 18px;
   margin-top: 4px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--fs-button, 0.9375rem);
+  font-weight: var(--fw-semibold, 600);
   color: #fff;
   background: var(--c-accent);
   text-decoration: none;
   border-radius: 0;
+  text-transform: none;
 }
 
 .c-map-fallback-btn:hover,

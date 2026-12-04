@@ -191,8 +191,10 @@ const isInternal = (url?: string) => {
 
 .rep-frame {
   position: relative;
-  width: min(1200px, 100%);
+  width: calc(100% - (var(--container-pad) * 2));
+  max-width: var(--container-max);
   margin-inline: auto;
+  box-sizing: border-box;
   border-left: 1px solid var(--rep-line);
   border-right: 1px solid var(--rep-line);
   background:
@@ -221,27 +223,27 @@ const isInternal = (url?: string) => {
 
 .rep-eyebrow {
   margin: 0 0 12px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-eyebrow);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   color: var(--rep-accent);
 }
 
 .rep-title {
   margin: 0 0 14px;
-  font-size: clamp(28px, 3vw, 38px);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-tighter);
+  line-height: var(--lh-heading);
   color: var(--rep-ink);
 }
 
 .rep-lead {
   margin: 0;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.65;
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-lead);
   color: var(--rep-text);
 }
 
@@ -325,16 +327,17 @@ const isInternal = (url?: string) => {
 
 .rep-cell-title {
   margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--ls-tight);
   color: var(--rep-ink);
 }
 
 .rep-cell-desc {
   margin: 0;
-  font-size: 14px;
-  font-weight: 400;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-regular);
   line-height: 1.55;
   color: var(--rep-text);
 }

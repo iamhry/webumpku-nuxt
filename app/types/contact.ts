@@ -33,3 +33,24 @@ export interface ContactResponse {
   locations: CampusLocation[]
   social_media: SocialMedia
 }
+
+export type ContactPurpose =
+  | 'pendaftaran'
+  | 'akademik'
+  | 'kerja-sama'
+  | 'lainnya'
+
+export interface ContactMessagePayload {
+  name: string
+  email: string
+  phone?: string
+  purpose: ContactPurpose
+  message: string
+  locale?: string
+  website?: string // honeypot
+}
+
+export interface ContactMessageResponse {
+  success: boolean
+  message?: string
+}

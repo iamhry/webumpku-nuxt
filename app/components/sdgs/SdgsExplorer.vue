@@ -92,16 +92,18 @@ function getFallbackColor(id: number) {
 
 /* Nomor Cadangan Jika Gambar Kosong */
 .sdgs-fallback-number {
-  font-size: 3.5rem;
-  font-weight: bold;
-  font-family: Arial, Helvetica, sans-serif;
+  font-size: clamp(2.5rem, 4vw, 3.5rem);
+  font-weight: var(--fw-bold, 700);
+  font-family: var(--font-sans, sans-serif);
+  letter-spacing: var(--ls-tight, -0.02em);
 }
 
 /* Bagian Judul Teks Luar Kotak */
 .sdgs-card-title {
-  font-size: 0.95rem;
+  font-size: var(--fs-small, 0.875rem);
+  font-weight: var(--fw-semibold, 600);
   color: var(--sdg-text-dark, #212529);
-  line-height: 1.3;
+  line-height: var(--lh-snug, 1.3);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -119,7 +121,8 @@ function getFallbackColor(id: number) {
 .backdrop-blur {
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  font-size: 0.85rem;
+  font-size: var(--fs-meta, 0.8125rem);
+  font-weight: var(--fw-semibold, 600);
 }
 
 .style-arrow {

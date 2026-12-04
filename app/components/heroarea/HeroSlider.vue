@@ -240,11 +240,11 @@ watch(finalSliders, async () => {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font-size: clamp(12px, 1.1vw, 16px);
-  font-weight: 700;
+  font-size: var(--fs-eyebrow, 0.8125rem);
+  font-weight: var(--fw-semibold, 600);
   color: #fff;
   text-transform: uppercase;
-  letter-spacing: 2px;
+  letter-spacing: var(--ls-caps, 0.08em);
 }
 
 :deep(.rs-border-line) {
@@ -269,8 +269,8 @@ watch(finalSliders, async () => {
 
 :deep(.rs-banner-descrip p) {
   margin-bottom: clamp(15px, 2vw, 24px);
-  font-size: clamp(14px, 1.1vw, 18px);
-  line-height: 1.6;
+  font-size: var(--fs-lead, 1.125rem);
+  line-height: var(--lh-lead, 1.7);
 }
 
 /* Tombol CTA dan Ikon Sesuai Template Asli */
@@ -429,8 +429,8 @@ watch(finalSliders, async () => {
   }
 
   :deep(.rs-banner-subtitle) {
-    font-size: 12px !important;
-    letter-spacing: 1px !important;
+    font-size: var(--fs-eyebrow, 0.8125rem) !important;
+    letter-spacing: var(--ls-caps, 0.08em) !important;
     margin-bottom: 6px !important;
   }
 

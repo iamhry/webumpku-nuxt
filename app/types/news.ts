@@ -21,7 +21,7 @@ export interface NewsArticle {
     sdgs?: SdgGoal[];
     related_news?: NewsArticle[];
     author?: string | NewsAuthor;
-    category?: string;
+    category?: string | { name?: string; slug?: string };
     tags?: string[];
     views?: number;
 }

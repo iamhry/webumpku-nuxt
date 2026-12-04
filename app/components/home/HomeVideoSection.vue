@@ -200,10 +200,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleKeydown))
   align-items: center;
   justify-content: center;
   gap: 14px;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--fs-eyebrow);
+  font-weight: var(--fw-semibold);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--ls-caps);
   color: var(--rs-theme-yellow, #EA5501);
   margin-bottom: 20px;
 }
@@ -216,16 +216,18 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleKeydown))
 }
 
 .home-video-title {
-  font-size: 42px;
-  line-height: 1.25;
-  font-weight: 700;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-heading);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-tighter);
   color: #ffffff;
   margin: 0 auto 20px;
+  text-transform: none;
 }
 
 .home-video-description {
-  font-size: 17px;
-  line-height: 1.7;
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
   color: rgba(255, 255, 255, 0.85);
   margin-bottom: 32px;
 }
@@ -245,10 +247,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', handleKeydown))
   padding: 14px 30px;
   background: var(--rs-theme-yellow, #EA5501);
   color: #111111;
-  font-size: 15px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--fs-button);
+  font-weight: var(--fw-semibold);
+  text-transform: none;
+  letter-spacing: var(--ls-normal);
   border-radius: 4px;
   text-decoration: none;
   border: 2px solid var(--rs-theme-yellow, #EA5501);

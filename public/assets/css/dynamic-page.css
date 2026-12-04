@@ -19,7 +19,7 @@
 
 /* ─── Base ───────────────────────────────────────────────────────── */
 .dynamic-page {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
   color: var(--page-text-body);
   line-height: 1.8;
   background-color: var(--page-bg-white);
@@ -1762,7 +1762,7 @@ a.page-contact-card:hover {
 .page-fallback-dev-hint {
   color: #6c5003;
   font-size: 0.85rem;
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
 }
 
 /* ─── RESPONSIVE — New Sections ────────────────────────────────── */

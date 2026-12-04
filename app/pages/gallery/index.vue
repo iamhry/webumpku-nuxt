@@ -329,12 +329,7 @@ useHead({
 }
 
 .gallery-content-area {
-  padding: 48px 16px 88px;
-}
-
-.gallery-container {
-  max-width: 1240px;
-  margin: 0 auto;
+  padding-block: 48px 88px;
 }
 
 /* Toolbar & Filters */

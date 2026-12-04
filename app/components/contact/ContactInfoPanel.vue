@@ -7,6 +7,8 @@ const props = defineProps<{
   location: CampusLocation
 }>()
 
+const { t } = useI18n()
+
 const copiedKey = ref<string | null>(null)
 let copyTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -33,7 +35,7 @@ async function copyText(key: string, value: string) {
   <div class="c-info">
     <header class="c-info-head">
       <p v-if="location.label || location.is_main" class="c-info-badge">
-        {{ location.label || 'Kampus Utama' }}
+        {{ location.label || t('contact.main_campus') }}
       </p>
       <h2 class="c-info-name">{{ location.name }}</h2>
     </header>
@@ -44,7 +46,7 @@ async function copyText(key: string, value: string) {
           <i class="las la-map-marker" />
         </span>
         <div class="c-info-body">
-          <p class="c-info-label">Alamat</p>
+          <p class="c-info-label">{{ t('contact.address') }}</p>
           <p class="c-info-value">{{ addressText }}</p>
           <div class="c-info-actions">
             <button
@@ -52,7 +54,7 @@ async function copyText(key: string, value: string) {
               class="c-info-chip"
               @click="copyText('address', addressText)"
             >
-              {{ copiedKey === 'address' ? 'Tersalin ✓' : 'Salin' }}
+              {{ copiedKey === 'address' ? t('contact.copied') : t('contact.copy') }}
             </button>
             <a
               v-if="directions"
@@ -61,7 +63,7 @@ async function copyText(key: string, value: string) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Petunjuk arah →
+              {{ t('contact.directions') }}
             </a>
           </div>
         </div>
@@ -72,7 +74,7 @@ async function copyText(key: string, value: string) {
           <i class="las la-phone" />
         </span>
         <div class="c-info-body">
-          <p class="c-info-label">Telepon</p>
+          <p class="c-info-label">{{ t('contact.phone') }}</p>
           <a :href="tel || undefined" class="c-info-value c-info-value--link">
             {{ location.phone }}
           </a>
@@ -84,7 +86,7 @@ async function copyText(key: string, value: string) {
           <i class="las la-envelope" />
         </span>
         <div class="c-info-body">
-          <p class="c-info-label">Email</p>
+          <p class="c-info-label">{{ t('contact.email') }}</p>
           <a :href="`mailto:${location.email}`" class="c-info-value c-info-value--link">
             {{ location.email }}
           </a>
@@ -94,7 +96,7 @@ async function copyText(key: string, value: string) {
               class="c-info-chip"
               @click="copyText('email', location.email!)"
             >
-              {{ copiedKey === 'email' ? 'Tersalin ✓' : 'Salin' }}
+              {{ copiedKey === 'email' ? t('contact.copied') : t('contact.copy') }}
             </button>
           </div>
         </div>
@@ -105,7 +107,7 @@ async function copyText(key: string, value: string) {
           <i class="lab la-whatsapp" />
         </span>
         <div class="c-info-body">
-          <p class="c-info-label">WhatsApp</p>
+          <p class="c-info-label">{{ t('contact.whatsapp') }}</p>
           <a
             :href="wa"
             class="c-info-value c-info-value--link"
@@ -122,7 +124,7 @@ async function copyText(key: string, value: string) {
           <i class="las la-clock" />
         </span>
         <div class="c-info-body">
-          <p class="c-info-label">Jam Layanan</p>
+          <p class="c-info-label">{{ t('contact.office_hours') }}</p>
           <p class="c-info-value">{{ location.office_hours }}</p>
         </div>
       </li>
@@ -149,19 +151,20 @@ async function copyText(key: string, value: string) {
 
 .c-info-badge {
   margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-eyebrow, 0.8125rem);
+  font-weight: var(--fw-semibold, 600);
+  letter-spacing: var(--ls-caps, 0.08em);
   text-transform: uppercase;
   color: var(--c-accent);
 }
 
 .c-info-name {
   margin: 0;
-  font-size: clamp(22px, 2.4vw, 28px);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-size: var(--fs-h2, clamp(1.75rem, 1.45rem + 1.5vw, 2.375rem));
+  font-weight: var(--fw-bold, 700);
+  letter-spacing: var(--ls-tighter, -0.03em);
+  line-height: var(--lh-heading, 1.15);
+  text-transform: none;
   color: var(--c-ink);
 }
 
@@ -200,17 +203,17 @@ async function copyText(key: string, value: string) {
 
 .c-info-label {
   margin: 0 0 4px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-eyebrow, 0.8125rem);
+  font-weight: var(--fw-semibold, 600);
+  letter-spacing: var(--ls-caps, 0.08em);
   text-transform: uppercase;
   color: var(--c-muted);
 }
 
 .c-info-value {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.5;
+  font-size: var(--fs-body, 1rem);
+  line-height: var(--lh-body, 1.6);
   color: var(--c-ink);
   word-break: break-word;
 }
@@ -239,11 +242,12 @@ async function copyText(key: string, value: string) {
   border: 1px solid var(--c-line);
   background: #fff;
   color: var(--c-ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--fs-meta, 0.8125rem);
+  font-weight: var(--fw-semibold, 600);
   padding: 6px 12px;
   cursor: pointer;
   border-radius: 0;
+  text-transform: none;
 }
 
 .c-info-chip:hover,
@@ -253,10 +257,11 @@ async function copyText(key: string, value: string) {
 }
 
 .c-info-link {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--fs-button, 0.9375rem);
+  font-weight: var(--fw-semibold, 600);
   color: var(--c-ink);
   text-decoration: none;
+  text-transform: none;
 }
 
 .c-info-link:hover,

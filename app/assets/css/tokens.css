@@ -71,8 +71,18 @@
   --page-border: rgba(0, 0, 0, 0.06);
 
   /* ── Fonts ──────────────────────────────────────────────── */
-  --font-heading: 'Sora', 'Inter', sans-serif;
-  --font-body: 'Inter', 'DM Sans', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-body: var(--font-sans);
+
+  /* Desktop main-nav — uppercase, compact but proportional */
+  --nav-font-size: 15px;
+  --nav-font-weight: 500;
+  --nav-line-height: 15px;
+  --nav-padding-y: 32px;
+  --nav-padding-x: 14px;
+  --nav-letter-spacing: 0.04em;
+  --nav-color: #616161;
 
   /* ── Spacing ────────────────────────────────────────────── */
   --space-1: 4px;
@@ -97,13 +107,44 @@
   --shadow-medium: 0 4px 20px rgba(0, 0, 0, 0.06);
   --shadow-large: 0 12px 30px rgba(0, 0, 0, 0.08);
 
-  /* ── Container ──────────────────────────────────────────── */
-  --container-desktop: 1440px;
-  --container-tablet: 960px;
+  /* ── Container (World Bank–style 12-col system) ─────────── */
+  --container-max: 1456px; /* 12 kolom — default beranda */
+  --container-wide: 1208px; /* 10 kolom */
+  --container-text: 960px; /* 8 kolom — artikel */
+  --container-read: 712px; /* 6 kolom — bacaan panjang */
+  --container-narrow: 464px; /* 4 kolom — form kecil */
+
+  --container-pad: 28px; /* < 768px */
+  --grid-gutter: 16px;
+  --section-space: 56px;
+
+  /* Sticky offset for in-page sticky columns (header panel scrolled ≈ 59–72px) */
+  --header-sticky-h: 72px;
+
+  /* Legacy aliases → sistem baru */
+  --container-desktop: var(--container-max);
+  --container-tablet: var(--container-text);
   --container-mobile: 100%;
+  --grid-gap: var(--grid-gutter);
 
   /* ── Transition ─────────────────────────────────────────── */
   --transition-fast: 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --transition-normal: 300ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --transition-slow: 500ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --container-pad: 48px;
+    --grid-gutter: 24px;
+    --section-space: 72px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --container-pad: 72px;
+    --grid-gutter: 32px;
+    --section-space: 96px;
+  }
 }

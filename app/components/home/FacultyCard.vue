@@ -147,25 +147,26 @@ const href = computed(() => websiteUrl.value || localePath(`/fakultas/${props.fa
 
 .fac-card-eyebrow {
   margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   color: var(--fac-accent);
 }
 
 .fac-card-title {
   margin: 0 0 10px;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--ls-tight);
   color: var(--fac-ink);
 }
 
 .fac-card-desc {
   margin: 0;
-  font-size: 14px;
-  font-weight: 400;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-regular);
   line-height: 1.55;
   color: var(--fac-text);
   display: -webkit-box;

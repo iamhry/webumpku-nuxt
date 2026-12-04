@@ -28,9 +28,9 @@
   display: inline-flex;
   align-items: center;
   padding: var(--space-1) var(--space-3);
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: var(--fs-meta, 0.8125rem);
+  font-weight: var(--fw-semibold, 600);
   border-radius: var(--radius-full);
   background-color: var(--surface);
   color: var(--text-body);
@@ -52,8 +52,8 @@ select {
   background-color: var(--bg) !important;
   border: 1px solid var(--border) !important;
   padding: var(--space-3) var(--space-4) !important;
-  font-family: var(--font-body) !important;
-  font-size: 14px !important;
+  font-family: var(--font-sans) !important;
+  font-size: var(--fs-small, 0.875rem) !important;
   color: var(--text-heading) !important;
   border-radius: var(--radius-medium) !important;
   transition: all var(--transition-fast) !important;
@@ -88,18 +88,22 @@ select:focus {
 
 /* Section Title */
 .section-title h2 {
-  font-family: var(--font-heading) !important;
-  font-size: clamp(32px, 4vw, 48px) !important;
-  font-weight: 700;
+  font-family: var(--font-sans) !important;
+  font-size: var(--fs-h2, clamp(1.75rem, 1.45rem + 1.5vw, 2.375rem)) !important;
+  font-weight: var(--fw-bold, 700);
+  letter-spacing: var(--ls-tighter, -0.03em);
+  line-height: var(--lh-heading, 1.15);
+  text-transform: none;
   color: var(--text-heading) !important;
 }
 
 .section-title h6 {
-  font-family: var(--font-body) !important;
-  font-size: 13px;
+  font-family: var(--font-sans) !important;
+  font-size: var(--fs-eyebrow, 0.8125rem);
+  font-weight: var(--fw-semibold, 600);
   color: var(--primary) !important;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--ls-caps, 0.08em);
 }
 
 .section-title p {

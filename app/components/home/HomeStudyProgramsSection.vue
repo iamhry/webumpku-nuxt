@@ -3,8 +3,14 @@ import { ref, computed, watch } from 'vue'
 import { useAsyncData, useLocalePath } from '#imports'
 import { useLocale } from '~/composables/useLocale'
 import { studyProgramService } from '~/services/study-programs'
+import {
+  degreeSortKey,
+  resolveFacultyTheme,
+  type FacultyTheme,
+} from '~/data/faculty-theme'
 import type { HomepageSection } from '~/types/homepage'
 import type { StudyProgram } from '~/types/study-program'
+import { footerConfig, toWhatsAppUrl } from '~/data/footer'
 
 const props = defineProps<{
   section?: HomepageSection
@@ -29,26 +35,27 @@ const programs = computed<StudyProgram[]>(() => {
 })
 
 const isEn = computed(() => locale.value === 'en')
-const INITIAL_LIMIT = 6
-
-const searchQuery = ref('')
 const selectedFaculty = ref('ALL')
-const isExpanded = ref(false)
 
-watch([searchQuery, selectedFaculty], () => {
-  isExpanded.value = false
+watch(locale, () => {
+  selectedFaculty.value = 'ALL'
 })
 
-const facultyCode = (p: StudyProgram) => (p.faculty?.short_name || '').toUpperCase()
+const facultyCode = (p: StudyProgram) =>
+  (p.faculty?.short_name || resolveFacultyTheme(p.faculty).key).toUpperCase()
 
 const facultyTabs = computed(() => {
-  const tabs = new Map<string, { code: string, name: string, count: number }>()
+  const tabs = new Map<
+    string,
+    { code: string; theme: FacultyTheme; count: number }
+  >()
   for (const p of programs.value) {
+    const theme = resolveFacultyTheme(p.faculty)
     const code = facultyCode(p)
     if (!code) continue
     const tab = tabs.get(code)
     if (tab) tab.count++
-    else tabs.set(code, { code, name: p.faculty?.name || code, count: 1 })
+    else tabs.set(code, { code, theme, count: 1 })
   }
   return [...tabs.values()]
 })
@@ -62,274 +69,477 @@ const programTitle = (p: StudyProgram) => {
   return name
 }
 
-const accreditationLabel = (p: StudyProgram) => {
-  return (p.accreditation || '').replace(/^[A-C]\s*-\s*/i, '').trim()
-}
+const accreditationLabel = (p: StudyProgram) =>
+  (p.accreditation || '').replace(/^[A-C]\s*-\s*/i, '').trim()
 
-const accreditationTone = (label: string) => {
-  const value = label.toLowerCase()
-  if (value.includes('unggul')) return 'excellent'
-  if (value.includes('sekali')) return 'very-good'
-  return 'good'
-}
+const programLink = (p: StudyProgram) =>
+  localePath({ name: 'program-studi-slug', params: { slug: p.slug } })
 
-const programLink = (p: StudyProgram) => localePath({ name: 'program-studi-slug', params: { slug: p.slug } })
-
-const filteredPrograms = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  return programs.value.filter((p) => {
-    const matchFaculty = selectedFaculty.value === 'ALL' || facultyCode(p) === selectedFaculty.value
-    if (!matchFaculty) return false
-    if (!query) return true
-    return [p.name, p.degree, p.faculty?.name, p.faculty?.short_name]
-      .some(value => value?.toLowerCase().includes(query))
+const sortedPrograms = computed(() => {
+  return [...programs.value].sort((a, b) => {
+    const fa = facultyCode(a)
+    const fb = facultyCode(b)
+    if (fa !== fb) return fa.localeCompare(fb)
+    const da = degreeSortKey(a.degree)
+    const db = degreeSortKey(b.degree)
+    if (da !== db) return da - db
+    return programTitle(a).localeCompare(programTitle(b), locale.value)
   })
 })
 
-const canCollapse = computed(() =>
-  selectedFaculty.value === 'ALL' && !searchQuery.value.trim() && filteredPrograms.value.length > INITIAL_LIMIT
-)
-
-const visiblePrograms = computed(() => {
-  if (!canCollapse.value || isExpanded.value) return filteredPrograms.value
-  return filteredPrograms.value.slice(0, INITIAL_LIMIT)
+const filteredPrograms = computed(() => {
+  if (selectedFaculty.value === 'ALL') return sortedPrograms.value
+  return sortedPrograms.value.filter(
+    (p) => facultyCode(p) === selectedFaculty.value
+  )
 })
 
-const resultAnnouncement = computed(() => {
-  const count = filteredPrograms.value.length
-  return isEn.value ? `${count} study programs found` : `${count} program studi ditemukan`
+const titleMain = computed(() => {
+  if (props.section?.title) {
+    const raw = props.section.title.replace(/<[^>]*>/g, '').trim()
+    if (raw) return raw
+  }
+  return isEn.value
+    ? 'Find the right study program for you.'
+    : 'Temukan program studi yang tepat untukmu.'
 })
 
-const title = computed(() => {
-  if (props.section?.title) return props.section.title
-  return isEn.value ? 'Find the Right Study Program for You' : 'Temukan Program Studi yang Tepat untukmu'
-})
-
-const subtitle = computed(() => {
-  const plain = (props.section?.subtitle || props.section?.content || '').replace(/<[^>]*>/g, '').trim()
-  if (plain) return plain
+const titleMuted = computed(() => {
   const total = programs.value.length
   const faculties = facultyTabs.value.length
+  if (!total) return ''
   return isEn.value
-    ? `${total} study programs across ${faculties} faculties.`
-    : `${total} program studi dari ${faculties} fakultas.`
+    ? `${total} options across ${faculties} faculties.`
+    : `${total} pilihan dari ${faculties} fakultas.`
 })
 
-const resetFilters = () => {
-  searchQuery.value = ''
-  selectedFaculty.value = 'ALL'
+const allProgramsHref = computed(() => localePath('/program-studi'))
+
+const consultHref = computed(() =>
+  toWhatsAppUrl(
+    footerConfig.cta.whatsapp.number,
+    isEn.value
+      ? 'Hello, I would like help choosing a study program at UMPKU.'
+      : 'Halo Admin PMB UMPKU, saya ingin konsultasi memilih program studi.'
+  )
+)
+
+const cardStyle = (p: StudyProgram) => {
+  const theme = resolveFacultyTheme(p.faculty)
+  return {
+    '--f': theme.color,
+    '--f-soft': theme.soft,
+  }
 }
+
+const facultyLabel = (p: StudyProgram) => {
+  const theme = resolveFacultyTheme(p.faculty)
+  return isEn.value ? theme.labelEn : theme.label
+}
+
+const tabLabel = (theme: FacultyTheme) =>
+  isEn.value ? theme.labelEn : theme.label
 </script>
 
 <template>
-  <section class="prodi-section">
-    <div class="prodi-container">
+  <section
+    class="prodi section"
+    aria-labelledby="prodi-title"
+  >
+    <AppContainer>
       <header class="prodi-header">
-        <h2 class="prodi-title">{{ title }}</h2>
-        <p class="prodi-subtitle">{{ subtitle }}</p>
+        <div class="prodi-header__copy">
+          <p class="prodi-eyebrow">
+            {{ isEn ? 'Study Programs' : 'Program Studi' }}
+          </p>
+          <h2
+            id="prodi-title"
+            class="prodi-title"
+          >
+            {{ titleMain }}
+            <span v-if="titleMuted">{{ titleMuted }}</span>
+          </h2>
+        </div>
+        <NuxtLink
+          :to="allProgramsHref"
+          class="prodi-all"
+        >
+          {{ isEn ? 'View all study programs' : 'Lihat semua program studi' }}
+          <span aria-hidden="true">→</span>
+        </NuxtLink>
       </header>
 
-      <div class="prodi-toolbar">
-        <div class="prodi-tabs" role="tablist" :aria-label="isEn ? 'Filter by faculty' : 'Filter fakultas'">
-          <button
-            type="button"
-            role="tab"
-            class="prodi-tab"
-            :class="{ 'is-active': selectedFaculty === 'ALL' }"
-            :aria-selected="selectedFaculty === 'ALL'"
-            @click="selectedFaculty = 'ALL'"
-          >
-            {{ isEn ? 'All' : 'Semua' }}
-            <span class="prodi-tab-count">{{ programs.length }}</span>
-          </button>
-          <button
-            v-for="tab in facultyTabs"
-            :key="tab.code"
-            type="button"
-            role="tab"
-            class="prodi-tab"
-            :class="{ 'is-active': selectedFaculty === tab.code }"
-            :aria-selected="selectedFaculty === tab.code"
-            :title="tab.name"
-            @click="selectedFaculty = tab.code"
-          >
-            {{ tab.code }}
-            <span class="prodi-tab-count">{{ tab.count }}</span>
-          </button>
-        </div>
-
-        <label class="prodi-search">
-          <svg class="prodi-search-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd" />
-          </svg>
-          <span class="visually-hidden">{{ isEn ? 'Search study program' : 'Cari program studi' }}</span>
-          <input
-            v-model="searchQuery"
-            type="search"
-            class="prodi-search-input"
-            :placeholder="isEn ? 'Search study program' : 'Cari program studi'"
-          >
-          <button
-            v-if="searchQuery"
-            type="button"
-            class="prodi-search-clear"
-            :aria-label="isEn ? 'Clear search' : 'Hapus pencarian'"
-            @click="searchQuery = ''"
-          >
-            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
-            </svg>
-          </button>
-        </label>
-      </div>
-
-      <p class="visually-hidden" aria-live="polite">{{ resultAnnouncement }}</p>
-
-      <div v-if="pending && !programs.length" class="prodi-grid" aria-hidden="true">
-        <div v-for="i in 6" :key="i" class="prodi-skeleton"></div>
-      </div>
-
-      <div v-else-if="filteredPrograms.length === 0" class="prodi-empty">
-        <p>{{ isEn ? 'No study program matches your search.' : 'Tidak ada program studi yang cocok.' }}</p>
-        <button type="button" class="prodi-empty-reset" @click="resetFilters">
-          {{ isEn ? 'Reset filters' : 'Atur ulang filter' }}
+      <div
+        class="prodi-tabs"
+        role="tablist"
+        :aria-label="isEn ? 'Filter by faculty' : 'Filter fakultas'"
+      >
+        <button
+          type="button"
+          role="tab"
+          class="prodi-tab"
+          :class="{ 'is-active': selectedFaculty === 'ALL' }"
+          :aria-selected="selectedFaculty === 'ALL'"
+          @click="selectedFaculty = 'ALL'"
+        >
+          {{ isEn ? 'All' : 'Semua' }}
+          <span class="prodi-tab__count">{{ programs.length }}</span>
+        </button>
+        <button
+          v-for="tab in facultyTabs"
+          :key="tab.code"
+          type="button"
+          role="tab"
+          class="prodi-tab"
+          :class="{ 'is-active': selectedFaculty === tab.code }"
+          :aria-selected="selectedFaculty === tab.code"
+          @click="selectedFaculty = tab.code"
+        >
+          {{ tabLabel(tab.theme) }}
+          <span class="prodi-tab__count">{{ tab.count }}</span>
         </button>
       </div>
 
-      <div v-else class="prodi-grid">
-        <NuxtLink
-          v-for="program in visiblePrograms"
-          :key="program.id"
-          :to="programLink(program)"
-          class="prodi-card"
-        >
-          <span class="prodi-card-eyebrow">
-            <template v-if="program.degree">{{ program.degree }}</template>
-            <template v-if="program.degree && program.faculty?.name"> · </template>
-            <template v-if="program.faculty?.name">{{ program.faculty.name }}</template>
-          </span>
-
-          <h3 class="prodi-card-title">{{ programTitle(program) }}</h3>
-
-          <span
-            v-if="accreditationLabel(program)"
-            class="prodi-card-accreditation"
-            :class="`is-${accreditationTone(accreditationLabel(program))}`"
-          >
-            <span class="prodi-card-dot" aria-hidden="true"></span>
-            {{ isEn ? 'Accreditation' : 'Akreditasi' }} {{ accreditationLabel(program) }}
-          </span>
-
-          <span class="prodi-card-action">
-            {{ isEn ? 'View program' : 'Lihat program' }}
-            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638l-3.96-3.96a.75.75 0 1 1 1.06-1.06l5.25 5.25a.75.75 0 0 1 0 1.06l-5.25 5.25a.75.75 0 1 1-1.06-1.06l3.96-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd" />
-            </svg>
-          </span>
-        </NuxtLink>
+      <div
+        v-if="pending && !programs.length"
+        class="prodi-grid"
+        aria-hidden="true"
+      >
+        <div
+          v-for="i in 8"
+          :key="i"
+          class="prodi-skeleton"
+        />
       </div>
 
-      <div v-if="canCollapse" class="prodi-more">
-        <button type="button" class="prodi-more-btn" @click="isExpanded = !isExpanded">
-          <template v-if="isExpanded">{{ isEn ? 'Show less' : 'Tampilkan lebih sedikit' }}</template>
-          <template v-else>{{ isEn ? `Show all ${filteredPrograms.length} programs` : `Lihat semua ${filteredPrograms.length} program studi` }}</template>
+      <ul
+        v-else-if="filteredPrograms.length"
+        class="prodi-grid"
+        role="list"
+      >
+        <li
+          v-for="program in filteredPrograms"
+          :key="program.id"
+          class="prodi-card"
+          :style="cardStyle(program)"
+        >
+          <div class="prodi-card__top">
+            <span
+              class="prodi-card__icon"
+              aria-hidden="true"
+            >
+              <!-- heart-pulse -->
+              <svg
+                v-if="resolveFacultyTheme(program.faculty).icon === 'heart-pulse'"
+                viewBox="0 0 24 24"
+                fill="none"
+              >
+                <path
+                  d="M19.5 12.572 12 20l-7.5-7.428a4.5 4.5 0 1 1 7.5-5.143 4.5 4.5 0 1 1 7.5 5.143Z"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M4 13h3.2l1.5-3 2.2 6 1.8-3.5H14"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <!-- cpu -->
+              <svg
+                v-else-if="resolveFacultyTheme(program.faculty).icon === 'cpu'"
+                viewBox="0 0 24 24"
+                fill="none"
+              >
+                <rect
+                  x="7"
+                  y="7"
+                  width="10"
+                  height="10"
+                  rx="2"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                />
+                <rect
+                  x="10"
+                  y="10"
+                  width="4"
+                  height="4"
+                  rx="0.8"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                />
+                <path
+                  d="M9 4v3M15 4v3M9 17v3M15 17v3M4 9h3M4 15h3M17 9h3M17 15h3"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <!-- scale -->
+              <svg
+                v-else-if="resolveFacultyTheme(program.faculty).icon === 'scale'"
+                viewBox="0 0 24 24"
+                fill="none"
+              >
+                <path
+                  d="M12 3v18M7 21h10M6 8h12"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M6 8 3.5 14a3.5 3.5 0 1 0 5 0L6 8ZM18 8l-2.5 6a3.5 3.5 0 1 0 5 0L18 8Z"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <svg
+                v-else
+                viewBox="0 0 24 24"
+                fill="none"
+              >
+                <path
+                  d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+
+            <span
+              v-if="program.degree"
+              class="prodi-card__degree"
+            >
+              {{ program.degree }}
+            </span>
+          </div>
+
+          <h3 class="prodi-card__title">
+            <span
+              v-if="program.degree"
+              class="prodi-card__degree-inline"
+              aria-hidden="true"
+            >{{ program.degree }}</span>
+            <NuxtLink
+              :to="programLink(program)"
+              class="prodi-card__link"
+              :aria-label="`${program.degree || ''} ${programTitle(program)}`.trim()"
+            >
+              {{ programTitle(program) }}
+            </NuxtLink>
+          </h3>
+
+          <p class="prodi-card__faculty">{{ facultyLabel(program) }}</p>
+
+          <div class="prodi-card__foot">
+            <span
+              class="prodi-card__acc"
+              :class="{ 'is-empty': !accreditationLabel(program) }"
+            >
+              <svg
+                v-if="accreditationLabel(program)"
+                class="prodi-card__check"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3.5 8.5 6.5 11.5 12.5 4.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              {{
+                accreditationLabel(program) ||
+                (isEn ? 'Accreditation pending' : 'Akreditasi menyusul')
+              }}
+            </span>
+            <span
+              class="prodi-card__arrow"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 20 20"
+                fill="currentColor"
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M3 10a.75.75 0 0 1 .75-.75h10.638l-3.96-3.96a.75.75 0 1 1 1.06-1.06l5.25 5.25a.75.75 0 0 1 0 1.06l-5.25 5.25a.75.75 0 1 1-1.06-1.06l3.96-3.96H3.75A.75.75 0 0 1 3 10Z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+            </span>
+          </div>
+        </li>
+      </ul>
+
+      <div
+        v-else
+        class="prodi-empty"
+      >
+        <p>
+          {{
+            isEn
+              ? 'No study program matches this filter.'
+              : 'Tidak ada program studi untuk filter ini.'
+          }}
+        </p>
+        <button
+          type="button"
+          class="prodi-empty__reset"
+          @click="selectedFaculty = 'ALL'"
+        >
+          {{ isEn ? 'Show all' : 'Tampilkan semua' }}
         </button>
       </div>
 
       <a
         class="prodi-consult"
-        href="https://wa.me/628112636175?text=Halo%20Admin%20PMB%20UMPKU"
+        :href="consultHref"
         target="_blank"
         rel="noopener noreferrer"
       >
-        <span class="prodi-consult-text">
-          <strong>{{ isEn ? 'Not sure which program fits you?' : 'Belum yakin memilih program studi?' }}</strong>
-          <span>{{ isEn ? 'Talk to our admissions team for free.' : 'Konsultasikan gratis dengan tim PMB kami.' }}</span>
-        </span>
-        <span class="prodi-consult-action">
-          {{ isEn ? 'Chat on WhatsApp' : 'Chat via WhatsApp' }}
-          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638l-3.96-3.96a.75.75 0 1 1 1.06-1.06l5.25 5.25a.75.75 0 0 1 0 1.06l-5.25 5.25a.75.75 0 1 1-1.06-1.06l3.96-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd" />
+        <span
+          class="prodi-consult__icon"
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <path
+              d="M7 9h10M7 13h6"
+              stroke="#fff"
+              stroke-width="1.7"
+              stroke-linecap="round"
+            />
+            <path
+              d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"
+              stroke="#fff"
+              stroke-width="1.7"
+              stroke-linejoin="round"
+            />
           </svg>
         </span>
+        <span class="prodi-consult__text">
+          <strong>
+            {{
+              isEn
+                ? 'Not sure which program fits you?'
+                : 'Belum yakin memilih program studi?'
+            }}
+          </strong>
+          <span>
+            {{
+              isEn
+                ? 'Talk to our admissions team for free.'
+                : 'Konsultasikan gratis dengan tim PMB kami.'
+            }}
+          </span>
+        </span>
+        <span class="prodi-consult__btn">
+          {{ isEn ? 'Chat via WhatsApp' : 'Chat via WhatsApp' }}
+          <span aria-hidden="true">→</span>
+        </span>
+        <span class="visually-hidden">(membuka tab baru)</span>
       </a>
-    </div>
+    </AppContainer>
   </section>
 </template>
 
 <style scoped>
-.prodi-section {
-  width: 100%;
-  padding: 96px 24px;
-  background-color: #f8f9fb;
-  box-sizing: border-box;
-}
+.prodi {
+  --brand: #ea580c;
+  --brand-hover: #c2410c;
+  --brand-soft: #fff1e7;
+  --ink: #1b2134;
+  --text: #5b6170;
+  --muted: #8a8f9c;
+  --section-bg: #f4f5f8;
+  --radius-card: 16px;
 
-@media (min-width: 768px) {
-  .prodi-section {
-    padding-left: 48px;
-    padding-right: 48px;
-  }
-}
-
-.prodi-container {
-  max-width: 1280px;
-  margin: 0 auto;
+  background: var(--section-bg);
+  padding-block: var(--section-space, 96px);
 }
 
 .prodi-header {
-  max-width: 640px;
-  margin: 0 0 40px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.prodi-eyebrow {
+  margin: 0 0 10px;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .prodi-title {
-  margin: 0 0 12px;
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  color: #111827;
-}
-
-@media (min-width: 768px) {
-  .prodi-title {
-    font-size: 2.5rem;
-  }
-}
-
-.prodi-subtitle {
   margin: 0;
-  font-size: 1.05rem;
-  line-height: 1.6;
-  color: #4b5563;
+  max-width: 620px;
+  color: var(--ink);
+  font-size: clamp(28px, 2.6vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
 }
 
-.prodi-toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-bottom: 32px;
+.prodi-title span {
+  display: inline;
+  font-weight: 500;
+  color: var(--muted);
 }
 
-@media (min-width: 768px) {
-  .prodi-toolbar {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
+.prodi-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.prodi-all:hover,
+.prodi-all:focus-visible {
+  background: var(--ink);
+  color: #fff;
 }
 
 .prodi-tabs {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+  gap: 8px;
+  margin-bottom: 28px;
   overflow-x: auto;
   scrollbar-width: none;
-  width: max-content;
-  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
 }
 
 .prodi-tabs::-webkit-scrollbar {
@@ -340,146 +550,58 @@ const resetFilters = () => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 16px;
+  height: 44px;
+  padding: 0 8px 0 18px;
   border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #4b5563;
-  font-size: 14px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text);
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
 }
 
-.prodi-tab:hover {
-  color: #111827;
-  background: #f3f4f6;
+.prodi-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--section-bg);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .prodi-tab.is-active {
-  background: #0b2e59;
-  color: #ffffff;
+  background: var(--ink);
+  color: #fff;
 }
 
-.prodi-tab-count {
-  min-width: 22px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: #f3f4f6;
-  color: #6b7280;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 18px;
-  text-align: center;
+.prodi-tab.is-active .prodi-tab__count {
+  background: var(--brand);
+  color: #fff;
 }
 
-.prodi-tab.is-active .prodi-tab-count {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-}
-
-@media (max-width: 640px) {
-  .prodi-tabs {
-    width: 100%;
-  }
-
-  .prodi-tab {
-    flex: 1;
-    justify-content: center;
-    gap: 5px;
-    padding: 0 6px;
-    font-size: 13px;
-  }
-
-  .prodi-tab-count {
-    min-width: 18px;
-    padding: 0 5px;
-    font-size: 11px;
-  }
-}
-
-.prodi-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 46px;
-  margin: 0;
-  padding: 0 12px 0 42px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-sizing: border-box;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-@media (min-width: 768px) {
-  .prodi-search {
-    max-width: 320px;
-  }
-}
-
-.prodi-search:focus-within {
-  border-color: #0b2e59;
-  box-shadow: 0 0 0 3px rgba(11, 46, 89, 0.1);
-}
-
-.prodi-search-icon {
-  position: absolute;
-  left: 14px;
-  width: 18px;
-  height: 18px;
-  color: #9ca3af;
-}
-
-/* components.css forces border/background/padding on every input with !important */
-.prodi-search .prodi-search-input {
-  flex: 1;
-  width: auto;
-  min-width: 0;
-  height: 100%;
-  margin: 0;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  outline: none;
-  box-shadow: none;
-  background: transparent !important;
-  color: #111827 !important;
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: normal;
-}
-
-.prodi-search-input::placeholder {
-  color: #9ca3af;
-}
-
-.prodi-search-input::-webkit-search-cancel-button {
-  display: none;
-}
-
-.prodi-search-clear {
-  display: flex;
-  padding: 4px;
-  border: 0;
-  background: transparent;
-  color: #9ca3af;
-  cursor: pointer;
-}
-
-.prodi-search-clear:hover {
-  color: #111827;
-}
-
-.prodi-search-clear svg {
-  width: 16px;
-  height: 16px;
+.prodi-tab:focus-visible,
+.prodi-all:focus-visible,
+.prodi-card__link:focus-visible,
+.prodi-consult:focus-visible,
+.prodi-empty__reset:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
 }
 
 .prodi-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
@@ -488,7 +610,6 @@ const resetFilters = () => {
 @media (min-width: 640px) {
   .prodi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
   }
 }
 
@@ -498,212 +619,269 @@ const resetFilters = () => {
   }
 }
 
+@media (min-width: 1280px) {
+  .prodi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .prodi-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 196px;
+  min-height: 228px;
   padding: 24px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  color: inherit;
-  text-decoration: none;
+  border-radius: var(--radius-card);
+  background: #fff;
   box-sizing: border-box;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background 0.25s ease,
+    transform 0.25s ease;
 }
 
-.prodi-card:hover {
-  color: inherit;
-  border-color: #0b2e59;
-  box-shadow: 0 1px 0 #0b2e59;
+.prodi-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.prodi-card:focus-visible {
-  outline: 2px solid #0b2e59;
-  outline-offset: 3px;
-}
-
-.prodi-card-eyebrow {
-  font-size: 13px;
-  font-weight: 500;
-  color: #6b7280;
-}
-
-.prodi-card-title {
-  margin: 8px 0 12px;
-  font-size: 1.3rem;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.015em;
-  color: #111827;
-}
-
-.prodi-card-accreditation {
+.prodi-card__icon {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--f-soft, #eef0f4);
+  color: var(--f, #5b6170);
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
+}
+
+.prodi-card__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.prodi-card__degree {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--section-bg);
+  color: var(--ink);
   font-size: 13px;
-  font-weight: 500;
-  color: #374151;
+  font-weight: 800;
+  line-height: 1;
 }
 
-.prodi-card-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #9ca3af;
+.prodi-card__degree-inline {
+  display: none;
 }
 
-.prodi-card-accreditation.is-excellent .prodi-card-dot {
-  background: #16a34a;
+.prodi-card__title {
+  margin: 22px 0 8px;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
-.prodi-card-accreditation.is-very-good .prodi-card-dot {
-  background: #2563eb;
+.prodi-card__link {
+  color: inherit;
+  text-decoration: none;
 }
 
-.prodi-card-action {
+.prodi-card__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.prodi-card__faculty {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.prodi-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.prodi-card__acc {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: auto;
-  padding-top: 20px;
-  font-size: 14px;
+  color: var(--ink);
+  font-size: 13px;
   font-weight: 600;
-  color: #0b2e59;
 }
 
-.prodi-card-action svg {
+.prodi-card__acc.is-empty {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.prodi-card__check {
+  width: 15px;
+  height: 15px;
+  color: var(--f, #5b6170);
+  flex-shrink: 0;
+}
+
+.prodi-card__arrow {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: var(--section-bg);
+  color: var(--ink);
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    transform 0.25s ease;
+}
+
+.prodi-card__arrow svg {
   width: 16px;
   height: 16px;
-  transition: transform 0.2s ease;
 }
 
-.prodi-card:hover .prodi-card-action svg {
-  transform: translateX(4px);
+.prodi-card:hover,
+.prodi-card:focus-within {
+  background: var(--f-soft, #eef0f4);
+  transform: translateY(-3px);
+}
+
+.prodi-card:hover .prodi-card__icon,
+.prodi-card:focus-within .prodi-card__icon {
+  background: var(--f, #5b6170);
+  color: #fff;
+}
+
+.prodi-card:hover .prodi-card__degree,
+.prodi-card:focus-within .prodi-card__degree {
+  background: #fff;
+}
+
+.prodi-card:hover .prodi-card__arrow,
+.prodi-card:focus-within .prodi-card__arrow {
+  background: var(--brand);
+  color: #fff;
+  transform: rotate(-45deg);
 }
 
 .prodi-skeleton {
-  min-height: 196px;
-  border-radius: 12px;
-  background: #eef0f3;
+  min-height: 228px;
+  border-radius: var(--radius-card);
+  background: #e8eaef;
 }
 
 .prodi-empty {
-  padding: 56px 16px;
+  padding: 48px 20px;
   text-align: center;
-  color: #6b7280;
-  background: #ffffff;
-  border: 1px dashed #d1d5db;
-  border-radius: 12px;
+  color: var(--text);
+  background: #fff;
+  border-radius: var(--radius-card);
 }
 
 .prodi-empty p {
   margin: 0 0 12px;
 }
 
-.prodi-empty-reset {
+.prodi-empty__reset {
   border: 0;
   background: transparent;
-  color: #0b2e59;
+  color: var(--brand);
   font-weight: 600;
+  cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.prodi-more {
-  display: flex;
-  justify-content: center;
-  margin-top: 32px;
-}
-
-.prodi-more-btn {
-  height: 44px;
-  padding: 0 24px;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #111827;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.prodi-more-btn:hover {
-  border-color: #0b2e59;
-  background: #f3f4f6;
 }
 
 .prodi-consult {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 48px;
-  padding: 24px 28px;
-  background: #0b2e59;
-  border-radius: 12px;
-  color: #ffffff;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  margin-top: 24px;
+  padding: 28px 32px;
+  border-radius: var(--radius-card);
+  background: var(--brand-soft);
+  color: var(--ink);
   text-decoration: none;
 }
 
-@media (min-width: 768px) {
-  .prodi-consult {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
+.prodi-consult__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--brand);
+  flex-shrink: 0;
 }
 
-.prodi-consult:hover {
-  color: #ffffff;
+.prodi-consult__icon svg {
+  width: 24px;
+  height: 24px;
 }
 
-.prodi-consult-text {
+.prodi-consult__text {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  flex: 1 1 220px;
+  min-width: 0;
 }
 
-.prodi-consult-text strong {
-  font-size: 1.1rem;
-  font-weight: 600;
+.prodi-consult__text strong {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
-.prodi-consult-text span {
+.prodi-consult__text span {
+  color: var(--text);
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.75);
+  line-height: 1.5;
 }
 
-.prodi-consult-action {
+.prodi-consult__btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  align-self: flex-start;
-  padding: 12px 20px;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #0b2e59;
-  font-size: 14px;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
+  transition: background 0.2s ease;
 }
 
-@media (min-width: 768px) {
-  .prodi-consult-action {
-    align-self: center;
-  }
-}
-
-.prodi-consult-action svg {
-  width: 16px;
-  height: 16px;
-  transition: transform 0.2s ease;
-}
-
-.prodi-consult:hover .prodi-consult-action svg {
-  transform: translateX(4px);
+.prodi-consult:hover .prodi-consult__btn,
+.prodi-consult:focus-visible .prodi-consult__btn {
+  background: var(--brand-hover);
 }
 
 .visually-hidden {
@@ -718,11 +896,100 @@ const resetFilters = () => {
   border: 0;
 }
 
+@media (max-width: 767.98px) {
+  .prodi {
+    padding-block: 56px;
+  }
+
+  .prodi-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .prodi-card {
+    min-height: 0;
+    padding: 16px 16px 16px 18px;
+    border-radius: 14px;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 38px;
+    grid-template-areas:
+      'icon title arrow'
+      'icon acc arrow';
+    column-gap: 12px;
+    row-gap: 6px;
+    align-items: center;
+  }
+
+  .prodi-card__top {
+    grid-area: icon;
+    display: block;
+  }
+
+  .prodi-card__degree {
+    display: none;
+  }
+
+  .prodi-card__degree-inline {
+    display: inline;
+    margin-right: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--section-bg);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.4;
+  }
+
+  .prodi-card__title {
+    grid-area: title;
+    margin: 0;
+    font-size: 17px;
+  }
+
+  .prodi-card__faculty {
+    display: none;
+  }
+
+  .prodi-card__foot {
+    grid-area: acc;
+    padding-top: 0;
+    margin-top: 0;
+  }
+
+  .prodi-card__arrow {
+    grid-area: arrow;
+    justify-self: end;
+  }
+
+  .prodi-consult {
+    padding: 22px 20px;
+  }
+
+  .prodi-consult__btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .prodi-card,
-  .prodi-card-action svg,
-  .prodi-consult-action svg {
-    transition: none;
+  .prodi-card__icon,
+  .prodi-card__arrow,
+  .prodi-all,
+  .prodi-tab,
+  .prodi-consult__btn {
+    transition: none !important;
+  }
+
+  .prodi-card:hover,
+  .prodi-card:focus-within {
+    transform: none;
+  }
+
+  .prodi-card:hover .prodi-card__arrow,
+  .prodi-card:focus-within .prodi-card__arrow {
+    transform: none;
   }
 }
 </style>

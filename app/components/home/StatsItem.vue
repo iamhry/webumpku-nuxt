@@ -74,9 +74,9 @@ const ariaLabel = computed(() => {
 
 .stat-label {
   margin: 0 0 12px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   color: var(--stat-muted, #8a8f9c);
 }
@@ -90,17 +90,17 @@ const ariaLabel = computed(() => {
 }
 
 .stat-value {
-  font-size: clamp(44px, 5vw, 64px);
-  font-weight: 600;
+  font-size: var(--fs-stat);
+  font-weight: var(--fw-semibold);
   letter-spacing: -0.04em;
-  line-height: 1;
+  line-height: var(--lh-tight);
   color: var(--stat-ink, #1b2134);
   font-variant-numeric: tabular-nums;
 }
 
 .stat-suffix {
   font-size: 0.5em;
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--stat-accent, var(--brand-accent, #ea5501));
   margin-left: 0.06em;
   top: -0.45em;
@@ -109,8 +109,8 @@ const ariaLabel = computed(() => {
 }
 
 .stat-desc {
-  font-size: 14px;
-  font-weight: 400;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
   line-height: 1.5;
   color: var(--stat-text, #6b7080);
 }

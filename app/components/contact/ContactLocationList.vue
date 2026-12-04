@@ -6,6 +6,7 @@ const props = defineProps<{
   locations: CampusLocation[]
 }>()
 
+const { t } = useI18n()
 const items = computed(() => props.locations || [])
 </script>
 
@@ -17,7 +18,7 @@ const items = computed(() => props.locations || [])
       class="c-loc-cell"
     >
       <p class="c-loc-badge">
-        {{ location.label || (location.is_main ? 'Kampus Utama' : 'Kampus') }}
+        {{ location.label || (location.is_main ? t('contact.main_campus') : t('contact.campus')) }}
       </p>
       <h3 class="c-loc-name">{{ location.name }}</h3>
       <p v-if="fullAddress(location)" class="c-loc-address">
@@ -45,7 +46,7 @@ const items = computed(() => props.locations || [])
         target="_blank"
         rel="noopener noreferrer"
       >
-        Petunjuk arah →
+        {{ t('contact.directions') }}
       </a>
     </li>
   </ul>
@@ -108,25 +109,27 @@ const items = computed(() => props.locations || [])
 
 .c-loc-badge {
   margin: 0 0 10px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-eyebrow, 0.8125rem);
+  font-weight: var(--fw-semibold, 600);
+  letter-spacing: var(--ls-caps, 0.08em);
   text-transform: uppercase;
   color: var(--c-accent);
 }
 
 .c-loc-name {
   margin: 0 0 10px;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: var(--fs-h4, 1.125rem);
+  font-weight: var(--fw-semibold, 600);
+  line-height: var(--lh-snug, 1.3);
+  letter-spacing: var(--ls-tight, -0.02em);
+  text-transform: none;
   color: var(--c-ink);
 }
 
 .c-loc-address {
   margin: 0 0 14px;
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: var(--fs-small, 0.875rem);
+  line-height: var(--lh-body, 1.6);
   color: var(--c-text);
 }
 
@@ -136,8 +139,8 @@ const items = computed(() => props.locations || [])
   align-items: center;
   gap: 6px;
   margin: 0 0 8px;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--fs-small, 0.875rem);
+  font-weight: var(--fw-medium, 500);
   color: var(--c-ink);
   text-decoration: none;
 }
@@ -154,10 +157,11 @@ const items = computed(() => props.locations || [])
 .c-loc-dir {
   display: inline-flex;
   margin-top: 8px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--fs-button, 0.9375rem);
+  font-weight: var(--fw-semibold, 600);
   color: var(--c-ink);
   text-decoration: none;
+  text-transform: none;
 }
 
 .c-loc-phone:focus-visible,

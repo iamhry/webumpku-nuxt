@@ -19,7 +19,28 @@ export default defineNuxtConfig({
   modules: [
     '@pinia/nuxt',
     '@nuxtjs/i18n',
+    '@nuxt/fonts',
   ],
+
+  fonts: {
+    families: [
+      {
+        name: 'Plus Jakarta Sans',
+        provider: 'google',
+        weights: ['400', '500', '600', '700'],
+        styles: ['normal'],
+        subsets: ['latin', 'latin-ext'],
+      },
+    ],
+    defaults: {
+      weights: [400, 500, 600, 700],
+      styles: ['normal'],
+      subsets: ['latin', 'latin-ext'],
+      fallbacks: {
+        'sans-serif': ['system-ui', 'Segoe UI', 'Roboto', 'Arial'],
+      },
+    },
+  },
 
   runtimeConfig: {
     public: {
@@ -80,6 +101,10 @@ runtimeConfig: {
       'fakultas/[slug]': {
         id: '/fakultas/[slug]',
         en: '/faculty/[slug]'
+      },
+      'program-studi/index': {
+        id: '/program-studi',
+        en: '/study-programs'
       },
       'program-studi/[slug]': {
         id: '/program-studi/[slug]',

@@ -17,6 +17,8 @@
         <StatsSection v-else-if="section.type === 'statistics'" :section="section" />
         <FacultySection v-else-if="section.type === 'faculties'" :section="section" />
         <HomeStudyProgramsSection v-else-if="section.type === 'study_programs'" :section="section" />
+        <HomeResearchSection v-else-if="section.type === 'research'" />
+        <ImpactStickySection v-else-if="section.type === 'impact'" />
         <HomeEventSection v-else-if="section.type === 'events'" />
         <CampusGallerySection v-else-if="section.type === 'campus_gallery'" />
         <NewsSection 
@@ -45,6 +47,8 @@
       <HomeStudyProgramsSection/>
       <FacultySection/>
       <StatsSection/>
+      <HomeResearchSection/>
+      <ImpactStickySection/>
       <HomeEventSection/>
       <!-- <QuickAccessSection/> -->
       <CampusGallerySection/>
@@ -72,6 +76,8 @@ import ReputationSection from '~/components/home/ReputationSection.vue'
 import HomeQuickAccessSection from '~/components/home/HomeQuickAccessSection.vue'
 import FacultySection from '~/components/home/FacultySection.vue'
 import HomeStudyProgramsSection from '~/components/home/HomeStudyProgramsSection.vue'
+import HomeResearchSection from '~/components/home/HomeResearchSection.vue'
+import ImpactStickySection from '~/components/sections/ImpactStickySection.vue'
 import HomeEventSection from '~/components/home/HomeEventSection.vue'
 import CampusGallerySection from '~/components/home/CampusGallerySection.vue'
 import HomeVideoSection from '~/components/home/HomeVideoSection.vue'
@@ -143,6 +149,42 @@ const orderedSections = computed(() => {
       items.splice(newsForStats, 0, statsItem)
     } else {
       items.push(statsItem)
+    }
+  }
+
+  // Penelitian & Pengabdian — tepat di atas Agenda / events
+  const existingResearchIndex = items.findIndex(s => s.type === 'research')
+  const researchItem = existingResearchIndex !== -1
+    ? items.splice(existingResearchIndex, 1)[0]
+    : ({ id: 'injected-research', type: 'research' } as any)
+
+  const eventsForResearch = items.findIndex(s => s.type === 'events')
+  if (eventsForResearch !== -1) {
+    items.splice(eventsForResearch, 0, researchItem)
+  } else {
+    const newsForResearch = items.findIndex(s => s.type === 'news')
+    if (newsForResearch !== -1) {
+      items.splice(newsForResearch, 0, researchItem)
+    } else {
+      items.push(researchItem)
+    }
+  }
+
+  // Berkarya untuk Masyarakat — tepat setelah Riset & Publikasi
+  const existingImpactIndex = items.findIndex(s => s.type === 'impact')
+  const impactItem = existingImpactIndex !== -1
+    ? items.splice(existingImpactIndex, 1)[0]
+    : ({ id: 'injected-impact', type: 'impact' } as any)
+
+  const researchForImpact = items.findIndex(s => s.type === 'research')
+  if (researchForImpact !== -1) {
+    items.splice(researchForImpact + 1, 0, impactItem)
+  } else {
+    const eventsForImpact = items.findIndex(s => s.type === 'events')
+    if (eventsForImpact !== -1) {
+      items.splice(eventsForImpact, 0, impactItem)
+    } else {
+      items.push(impactItem)
     }
   }
 

@@ -208,22 +208,7 @@ useHead({
     /* padding: 50px 50px 60px !important; */
   }
 }
-@media (min-width: 1200px) {
-  .container.content-wide {
-    max-width: 95% !important;
-    width: 95% !important;
-    padding-left: 70px !important;
-    padding-right: 70px !important;
-  }
-}
-@media (max-width: 1200px) {
-  .container.content-wide {
-    max-width: 100% !important;
-    width: 100% !important;
-    padding-left: 20px !important;
-    padding-right: 20px !important;
-  }
-}
+/* Rail: .container.content-wide dari layout.css (1456 + container-pad) */
 
 :deep(.row) {
   display: flex;

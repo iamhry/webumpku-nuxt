@@ -94,7 +94,7 @@ const selectCategory = (val: string) => {
 
 <template>
   <div class="homepage-events-area section-padding bg-white">
-    <div class="container event-schedule-container">
+    <div class="container">
       
       <!-- Section Header -->
       <div class="row home-event-header">

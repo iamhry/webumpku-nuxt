@@ -349,9 +349,11 @@ const getFlattenedChildren = (menu: any): any[] => {
 }
 
 .mob-title {
-  font-size: 0.95rem !important;
-  font-weight: 700 !important;
+  /* Keep mobile drawer independent of desktop --nav-font-size (18px) */
+  font-size: 0.9375rem !important;
+  font-weight: var(--fw-semibold, 600) !important;
   color: #0f172a !important;
+  text-transform: none !important;
 }
 
 .mob-arrow {
@@ -409,16 +411,16 @@ const getFlattenedChildren = (menu: any): any[] => {
 }
 
 .mob-sublink-title {
-  font-size: 0.8rem !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.4px !important;
+  font-size: var(--fs-meta, 0.8125rem) !important;
+  font-weight: var(--fw-semibold, 600) !important;
+  letter-spacing: var(--ls-caps, 0.08em) !important;
   text-transform: uppercase !important;
   color: #334155 !important;
   pointer-events: none !important;
 }
 
 .mob-sublink-desc {
-  font-size: 0.72rem !important;
+  font-size: var(--fs-meta, 0.8125rem) !important;
   color: #64748b !important;
   margin-top: 2px !important;
   pointer-events: none !important;
@@ -448,19 +450,20 @@ const getFlattenedChildren = (menu: any): any[] => {
 
 .mob-promo-info strong {
   display: block !important;
-  font-size: 0.85rem !important;
+  font-size: var(--fs-small, 0.875rem) !important;
+  font-weight: var(--fw-semibold, 600) !important;
   color: #1e293b !important;
 }
 
 .mob-promo-info p {
-  font-size: 0.75rem !important;
+  font-size: var(--fs-meta, 0.8125rem) !important;
   color: #64748b !important;
   margin: 2px 0 6px 0 !important;
 }
 
 .mob-promo-info span {
-  font-size: 0.75rem !important;
-  font-weight: 700 !important;
+  font-size: var(--fs-meta, 0.8125rem) !important;
+  font-weight: var(--fw-semibold, 600) !important;
   color: #0284c7 !important;
 }
 
@@ -482,8 +485,9 @@ const getFlattenedChildren = (menu: any): any[] => {
   background-color: #ea580c !important;
   color: #ffffff !important;
   border-radius: 8px !important;
-  font-weight: 700 !important;
-  font-size: 0.95rem !important;
+  font-weight: var(--fw-semibold, 600) !important;
+  font-size: var(--fs-button, 0.9375rem) !important;
+  text-transform: none !important;
   text-decoration: none !important;
   cursor: pointer !important;
 }

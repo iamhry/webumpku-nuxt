@@ -156,15 +156,18 @@ const items = computed<QuickAccessItem[]>(() => {
 }
 
 .qa-title {
-  font-size: clamp(2rem, 4vw, 2.5rem);
-  font-weight: 700;
+  font-size: var(--fs-h2, clamp(1.75rem, 1.45rem + 1.5vw, 2.375rem));
+  font-weight: var(--fw-bold, 700);
   color: var(--qa-navy);
   margin: 0 0 0.5rem;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--ls-tighter, -0.03em);
+  line-height: var(--lh-heading, 1.15);
+  text-transform: none;
 }
 
 .qa-subtitle {
-  font-size: 1.125rem;
+  font-size: var(--fs-lead, 1.125rem);
+  line-height: var(--lh-lead, 1.7);
   color: var(--qa-text-muted);
   margin: 0;
 }
@@ -173,9 +176,7 @@ const items = computed<QuickAccessItem[]>(() => {
 .qa-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  max-width: 1280px;
-  margin: 0 auto;
+  gap: var(--grid-gutter, 24px);
 }
 
 /* Base Card Style (Linear & Clean) */
@@ -234,16 +235,17 @@ const items = computed<QuickAccessItem[]>(() => {
 
 /* Typography (Judul & Deskripsi) */
 .qa-card-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: var(--fs-h3, 1.25rem);
+  font-weight: var(--fw-semibold, 600);
+  line-height: var(--lh-snug, 1.3);
   margin: 0 0 12px 0;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--ls-tight, -0.02em);
+  text-transform: none;
 }
 
 .qa-card-desc {
-  font-size: 1.05rem;
-  line-height: 1.6;
+  font-size: var(--fs-body, 1rem);
+  line-height: var(--lh-body, 1.6);
   margin: 0;
 }
 

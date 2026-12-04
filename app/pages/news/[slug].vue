@@ -30,27 +30,29 @@ useHead({
 </script>
 <template>
   <div class="blog-details-area section-padding" v-if="currentArticle">
-    <div class="container content-wide">
-      <div class="row justify-content-center">
-        <div class="col-lg-10">
-          <div class="single-blog-details">
-            <img :src="currentArticle.featured_image" :alt="currentArticle.title" style="width:100%; border-radius: 8px;" class="mb-4" />
-            <p class="blog-meta">{{ t('created_at') }}: {{ formatDate(currentArticle.created_at || currentArticle.published_at) }}</p>
-            <h2 class="mb-4">{{ currentArticle.title }}</h2>
-            
-            <div class="blog-content mt-4" v-html="currentArticle.content"></div>
-            
-            <div class="related-sdgs mt-5" v-if="currentArticle.sdgs && currentArticle.sdgs.length > 0">
-              <h4 class="mb-3">Related SDGs</h4>
-              <div class="d-flex gap-3 mt-3">
-                 <img v-for="sdg in currentArticle.sdgs" :key="sdg.id" :src="sdg.icon_image" :alt="sdg.title" style="width:50px;" :title="sdg.title" />
-              </div>
-            </div>
+    <AppContainer size="text">
+      <div class="single-blog-details">
+        <img :src="currentArticle.featured_image" :alt="currentArticle.title" style="width:100%; border-radius: 8px;" class="mb-4" />
+        <p class="blog-meta">{{ t('created_at') }}: {{ formatDate(currentArticle.created_at || currentArticle.published_at) }}</p>
+        <h2 class="mb-4">{{ currentArticle.title }}</h2>
 
-            <NewsRelatedNews v-if="currentArticle.related_news && currentArticle.related_news.length > 0" :articles="currentArticle.related_news" />
+        <div class="blog-content mt-4 blog-content--read" v-html="currentArticle.content" />
+
+        <div class="related-sdgs mt-5" v-if="currentArticle.sdgs && currentArticle.sdgs.length > 0">
+          <h4 class="mb-3">Related SDGs</h4>
+          <div class="d-flex gap-3 mt-3">
+            <img v-for="sdg in currentArticle.sdgs" :key="sdg.id" :src="sdg.icon_image" :alt="sdg.title" style="width:50px;" :title="sdg.title" />
           </div>
         </div>
+
+        <NewsRelatedNews v-if="currentArticle.related_news && currentArticle.related_news.length > 0" :articles="currentArticle.related_news" />
       </div>
-    </div>
+    </AppContainer>
   </div>
 </template>
+
+<style scoped>
+.blog-content--read {
+  max-width: var(--container-read, 712px);
+}
+</style>

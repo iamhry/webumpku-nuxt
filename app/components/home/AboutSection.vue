@@ -230,9 +230,9 @@ const isValid = computed(() => {
 .about-spotlight-kicker {
   margin: 0 0 10px;
   color: #ea5501;
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-eyebrow, 0.8125rem);
+  font-weight: var(--fw-semibold, 600);
+  letter-spacing: var(--ls-caps, 0.08em);
   text-transform: uppercase;
 }
 
@@ -240,10 +240,11 @@ const isValid = computed(() => {
 .about-spotlight-title {
   margin: 0 0 1.5rem;
   color: #fff;
-  font-size: clamp(2rem, 3.2vw, 3rem);
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  font-size: var(--fs-h1, clamp(2.25rem, 1.6rem + 3.2vw, 3.5rem));
+  font-weight: var(--fw-bold, 700);
+  line-height: var(--lh-heading, 1.15);
+  letter-spacing: var(--ls-tighter, -0.03em);
+  text-transform: none;
 }
 
 .about-spotlight-title :deep(span),
@@ -263,26 +264,28 @@ const isValid = computed(() => {
 }
 
 .stat-num {
-  font-size: 2.25rem;
-  font-weight: 800;
+  font-size: var(--fs-h2, clamp(1.75rem, 1.45rem + 1.5vw, 2.375rem));
+  font-weight: var(--fw-bold, 700);
   line-height: 1;
+  letter-spacing: var(--ls-tight, -0.02em);
+  font-variant-numeric: tabular-nums;
   color: var(--brand-accent, #ea5501);
 }
 
 .stat-label {
   margin-top: 0.4rem;
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: var(--fs-meta, 0.8125rem);
+  font-weight: var(--fw-semibold, 600);
   color: rgba(255, 255, 255, 0.75);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--ls-caps, 0.08em);
 }
 
 /* Paragraf / Konten Utama */
 .about-spotlight-body {
   color: #f8fafc;
-  font-size: clamp(0.95rem, 1.05vw, 1.0625rem);
-  line-height: 1.75;
+  font-size: var(--fs-lead, 1.125rem);
+  line-height: var(--lh-lead, 1.7);
   max-width: 38rem;
   text-rendering: optimizeLegibility;
 }
@@ -307,8 +310,8 @@ const isValid = computed(() => {
   margin: 0;
   padding-left: 2rem;
   color: rgba(255, 255, 255, 0.72);
-  font-size: 0.9rem;
-  line-height: 1.55;
+  font-size: var(--fs-small, 0.875rem);
+  line-height: var(--lh-body, 1.6);
 }
 
 .about-spotlight-body :deep(li)::before {
@@ -327,8 +330,8 @@ const isValid = computed(() => {
   display: block;
   margin-bottom: 0.15rem;
   color: #ffffff;
-  font-size: 0.975rem;
-  font-weight: 600;
+  font-size: var(--fs-body, 1rem);
+  font-weight: var(--fw-semibold, 600);
 }
 
 .about-spotlight-body :deep(li p) {
@@ -344,14 +347,14 @@ const isValid = computed(() => {
 }
 
 .about-spotlight-body :deep(.about-signoff strong) {
-  font-weight: 700;
+  font-weight: var(--fw-bold, 700);
   color: #fff;
   display: block;
 }
 
 .about-spotlight-body :deep(.about-signoff span) {
   color: rgba(255, 255, 255, 0.75);
-  font-size: 0.875rem;
+  font-size: var(--fs-small, 0.875rem);
 }
 
 /* Button CTA */
@@ -368,11 +371,12 @@ const isValid = computed(() => {
   align-items: center;
   gap: 0.4rem;
   color: #ffffff;
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: var(--fs-button, 0.9375rem);
+  font-weight: var(--fw-semibold, 600);
   text-decoration: underline;
   text-decoration-color: rgba(255, 255, 255, 0.35);
   text-underline-offset: 5px;
+  text-transform: none;
   transition: text-decoration-color 0.2s ease;
 }
 
@@ -397,9 +401,10 @@ const isValid = computed(() => {
   background-color: var(--brand-accent, #ea5501);
   color: #fff;
   border-radius: 8px;
-  font-weight: 600;
-  font-size: 0.95rem;
+  font-weight: var(--fw-semibold, 600);
+  font-size: var(--fs-button, 0.9375rem);
   text-decoration: none;
+  text-transform: none;
   transition: all 0.25s ease;
 }
 

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import { contactService } from '~/services/contact'
+import type { ContactPurpose } from '~/types/contact'
 
-type Purpose = 'pendaftaran' | 'akademik' | 'kerja-sama' | 'lainnya' | ''
+const { t, locale } = useI18n()
 
 const form = reactive({
   name: '',
   email: '',
   phone: '',
-  purpose: '' as Purpose,
+  purpose: '' as ContactPurpose | '',
   message: '',
   website: '' // honeypot
 })
@@ -25,42 +27,42 @@ const submitted = ref(false)
 const submitError = ref('')
 const submittedEmail = ref('')
 
-const purposeOptions = [
-  { value: 'pendaftaran', label: 'Pendaftaran' },
-  { value: 'akademik', label: 'Akademik' },
-  { value: 'kerja-sama', label: 'Kerja sama' },
-  { value: 'lainnya', label: 'Lainnya' }
-]
+const purposeOptions = computed(() => [
+  { value: 'pendaftaran' as const, label: t('contact.form.purpose_admission') },
+  { value: 'akademik' as const, label: t('contact.form.purpose_academic') },
+  { value: 'kerja-sama' as const, label: t('contact.form.purpose_partnership') },
+  { value: 'lainnya' as const, label: t('contact.form.purpose_other') }
+])
 
 function validateName(value: string) {
-  if (!value.trim()) return 'Nama lengkap wajib diisi.'
-  if (value.trim().length < 3) return 'Nama minimal 3 karakter.'
+  if (!value.trim()) return t('contact.form.error_name_required')
+  if (value.trim().length < 3) return t('contact.form.error_name_min')
   return ''
 }
 
 function validateEmail(value: string) {
-  if (!value.trim()) return 'Email wajib diisi.'
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return 'Format email tidak valid.'
+  if (!value.trim()) return t('contact.form.error_email_required')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return t('contact.form.error_email_invalid')
   return ''
 }
 
 function validatePhone(value: string) {
   if (!value.trim()) return ''
-  if (!/^[0-9+\s()-]+$/.test(value.trim())) return 'Gunakan angka, +, atau spasi.'
+  if (!/^[0-9+\s()-]+$/.test(value.trim())) return t('contact.form.error_phone_format')
   const digits = value.replace(/\D/g, '')
-  if (digits.length < 8 || digits.length > 15) return 'Nomor harus 8–15 digit.'
+  if (digits.length < 8 || digits.length > 15) return t('contact.form.error_phone_length')
   return ''
 }
 
 function validatePurpose(value: string) {
-  if (!value) return 'Pilih keperluan.'
+  if (!value) return t('contact.form.error_purpose_required')
   return ''
 }
 
 function validateMessage(value: string) {
-  if (!value.trim()) return 'Pesan wajib diisi.'
-  if (value.trim().length < 10) return 'Pesan minimal 10 karakter.'
-  if (value.length > 1000) return 'Pesan maksimal 1000 karakter.'
+  if (!value.trim()) return t('contact.form.error_message_required')
+  if (value.trim().length < 10) return t('contact.form.error_message_min')
+  if (value.length > 1000) return t('contact.form.error_message_max')
   return ''
 }
 
@@ -121,17 +123,24 @@ async function submit() {
     return
   }
 
-  if (!canSubmit.value || isSubmitting.value) return
+  if (!canSubmit.value || isSubmitting.value || !form.purpose) return
 
   isSubmitting.value = true
   try {
-    // TODO: hubungkan ke API kontak
-    await new Promise((r) => setTimeout(r, 800))
-    submittedEmail.value = form.email
+    await contactService.submitMessage({
+      name: form.name.trim(),
+      email: form.email.trim(),
+      phone: form.phone.trim() || undefined,
+      purpose: form.purpose,
+      message: form.message.trim(),
+      locale: locale.value,
+      website: form.website
+    })
+    submittedEmail.value = form.email.trim()
     submitted.value = true
     resetForm()
   } catch {
-    submitError.value = 'Pesan gagal dikirim. Periksa koneksi Anda lalu coba lagi.'
+    submitError.value = t('contact.form.error_submit')
   } finally {
     isSubmitting.value = false
   }
@@ -144,12 +153,12 @@ async function submit() {
       <span class="c-form-success-icon" aria-hidden="true">
         <i class="las la-check" />
       </span>
-      <h3 class="c-form-success-title">Pesan terkirim</h3>
+      <h3 class="c-form-success-title">{{ t('contact.form.success_title') }}</h3>
       <p class="c-form-success-text">
-        Kami akan membalas ke <strong>{{ submittedEmail }}</strong>.
+        {{ t('contact.form.success_text', { email: submittedEmail }) }}
       </p>
       <button type="button" class="c-form-btn" @click="startAnother">
-        Kirim pesan lain
+        {{ t('contact.form.send_another') }}
       </button>
     </div>
 
@@ -175,7 +184,7 @@ async function submit() {
       <div class="c-form-row">
         <div class="c-form-group">
           <label for="contact-name" class="c-form-label">
-            Nama lengkap <span aria-hidden="true">*</span>
+            {{ t('contact.form.name') }} <span aria-hidden="true">*</span>
           </label>
           <input
             id="contact-name"
@@ -194,7 +203,7 @@ async function submit() {
 
         <div class="c-form-group">
           <label for="contact-email" class="c-form-label">
-            Email <span aria-hidden="true">*</span>
+            {{ t('contact.form.email') }} <span aria-hidden="true">*</span>
           </label>
           <input
             id="contact-email"
@@ -214,7 +223,7 @@ async function submit() {
 
       <div class="c-form-group">
         <label for="contact-phone" class="c-form-label">
-          No. telepon / WhatsApp
+          {{ t('contact.form.phone') }}
         </label>
         <input
           id="contact-phone"
@@ -233,7 +242,7 @@ async function submit() {
 
       <div class="c-form-group">
         <label for="contact-purpose" class="c-form-label">
-          Keperluan <span aria-hidden="true">*</span>
+          {{ t('contact.form.purpose') }} <span aria-hidden="true">*</span>
         </label>
         <select
           id="contact-purpose"
@@ -243,7 +252,7 @@ async function submit() {
           :aria-describedby="showError('purpose') ? 'err-purpose' : undefined"
           @blur="touched.purpose = true"
         >
-          <option disabled value="">Pilih keperluan</option>
+          <option disabled value="">{{ t('contact.form.purpose_placeholder') }}</option>
           <option
             v-for="opt in purposeOptions"
             :key="opt.value"
@@ -259,7 +268,7 @@ async function submit() {
 
       <div class="c-form-group">
         <label for="contact-message" class="c-form-label">
-          Pesan <span aria-hidden="true">*</span>
+          {{ t('contact.form.message') }} <span aria-hidden="true">*</span>
         </label>
         <textarea
           id="contact-message"
@@ -293,7 +302,7 @@ async function submit() {
         :disabled="isSubmitting"
       >
         <span v-if="isSubmitting" class="c-form-spinner" aria-hidden="true" />
-        {{ isSubmitting ? 'Mengirim…' : 'Kirim pesan →' }}
+        {{ isSubmitting ? t('contact.form.submitting') : t('contact.form.submit') }}
       </button>
     </form>
   </div>
@@ -318,47 +327,49 @@ async function submit() {
   overflow: hidden;
 }
 
+.c-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  position: relative;
+}
+
 .c-form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
 .c-form-group {
-  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .c-form-label {
-  display: block;
   margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-semibold);
   color: var(--c-ink);
-}
-
-.c-form-label span {
-  color: var(--c-accent);
 }
 
 .c-form-input,
 .c-form-textarea,
 .c-form-select {
   width: 100%;
-  height: 48px;
-  padding: 0 14px;
+  min-height: 48px;
+  padding: 12px 14px;
   border: 1px solid var(--c-line);
   border-radius: 0;
   background: #fff;
   color: var(--c-ink);
-  font-size: 15px;
+  font-size: var(--fs-body);
+  line-height: 1.4;
   box-sizing: border-box;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .c-form-textarea {
-  height: auto;
   min-height: 140px;
-  padding: 12px 14px;
   resize: vertical;
 }
 
@@ -378,7 +389,7 @@ async function submit() {
 
 .c-form-error {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-meta, 0.8125rem);
   color: var(--c-danger);
 }
 
@@ -392,7 +403,7 @@ async function submit() {
 
 .c-form-count {
   margin: 0 0 0 auto;
-  font-size: 12px;
+  font-size: var(--fs-meta, 0.8125rem);
   color: var(--c-muted);
   white-space: nowrap;
 }
@@ -403,7 +414,7 @@ async function submit() {
   border: 1px solid #fecaca;
   background: #fef2f2;
   color: var(--c-danger);
-  font-size: 14px;
+  font-size: var(--fs-small, 0.875rem);
 }
 
 .c-form-btn {
@@ -417,8 +428,9 @@ async function submit() {
   border-radius: 0;
   background: var(--c-accent);
   color: #fff;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--fs-button, 0.9375rem);
+  font-weight: var(--fw-semibold, 600);
+  text-transform: none;
   cursor: pointer;
   transition: background 0.25s ease;
 }
@@ -471,15 +483,18 @@ async function submit() {
 
 .c-form-success-title {
   margin: 0 0 8px;
-  font-size: 22px;
-  font-weight: 700;
+  font-size: var(--fs-h3, 1.25rem);
+  font-weight: var(--fw-bold, 700);
+  letter-spacing: var(--ls-tight, -0.02em);
+  line-height: var(--lh-snug, 1.3);
+  text-transform: none;
   color: var(--c-ink);
 }
 
 .c-form-success-text {
   margin: 0 0 24px;
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: var(--fs-body, 1rem);
+  line-height: var(--lh-body, 1.6);
   color: var(--c-text);
 }
 
@@ -490,22 +505,10 @@ async function submit() {
 @media (max-width: 639.98px) {
   .c-form-row {
     grid-template-columns: 1fr;
-    gap: 0;
   }
 
   .c-form-btn--submit {
     width: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .c-form-input,
-  .c-form-textarea,
-  .c-form-select,
-  .c-form-btn,
-  .c-form-spinner {
-    transition: none !important;
-    animation: none !important;
   }
 }
 </style>

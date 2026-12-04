@@ -198,7 +198,6 @@ const stats = computed(() => {
   position: relative;
   z-index: 10;
   background: var(--stat-bg);
-  padding-inline: 24px;
 }
 
 .stat-section::before,
@@ -213,7 +212,8 @@ const stats = computed(() => {
 
 .stat-frame {
   position: relative;
-  width: min(1200px, 100%);
+  width: calc(100% - (var(--container-pad) * 2));
+  max-width: var(--container-max);
   margin-inline: auto;
   display: grid;
   grid-template-columns: 5fr 7fr;
@@ -244,9 +244,9 @@ const stats = computed(() => {
 
 .stat-eyebrow {
   margin: 0 0 12px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-eyebrow);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   color: var(--stat-accent);
 }
@@ -254,25 +254,25 @@ const stats = computed(() => {
 .stat-title {
   margin: 0 0 14px;
   max-width: 440px;
-  font-size: clamp(28px, 3vw, 38px);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-tighter);
+  line-height: var(--lh-heading);
   color: var(--stat-ink);
 }
 
 .stat-lead {
   margin: 0 0 20px;
   max-width: 420px;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.65;
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-lead);
   color: var(--stat-text);
 }
 
 .stat-asof {
   margin: 0 0 20px;
-  font-size: 13px;
+  font-size: var(--fs-meta);
   color: var(--stat-muted);
 }
 
@@ -280,8 +280,8 @@ const stats = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--fs-button);
+  font-weight: var(--fw-semibold);
   color: var(--stat-ink);
   text-decoration: none;
 }
@@ -335,10 +335,6 @@ const stats = computed(() => {
 }
 
 @media (max-width: 639.98px) {
-  .stat-section {
-    padding-inline: 16px;
-  }
-
   .stat-intro {
     padding: 40px 20px;
   }

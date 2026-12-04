@@ -6,25 +6,25 @@ import ContactInfoPanel from '~/components/contact/ContactInfoPanel.vue'
 import ContactLocationList from '~/components/contact/ContactLocationList.vue'
 import ContactForm from '~/components/contact/ContactForm.vue'
 
+const { t } = useI18n()
 const { fetchContact, mainLocation, locations, isLoading, hasError } = useContact()
 
 await fetchContact()
 
-// TODO: i18n
 useHead({
-  title: 'Hubungi Kami | Universitas Muhammadiyah PKU',
+  title: () => t('contact.meta_title'),
   meta: [
     {
       name: 'description',
-      content: 'Temukan informasi kontak dan lokasi kampus Universitas Muhammadiyah PKU. Kampus Utama, Kampus 2, Kampus 3 beserta alamat lengkap, telepon, email, dan peta.',
+      content: () => t('contact.meta_description'),
     },
     {
       property: 'og:title',
-      content: 'Hubungi Kami | Universitas Muhammadiyah PKU',
+      content: () => t('contact.meta_title'),
     },
     {
       property: 'og:description',
-      content: 'Informasi kontak dan lokasi kampus Universitas Muhammadiyah PKU.',
+      content: () => t('contact.og_description'),
     },
   ],
 })
@@ -35,13 +35,13 @@ useHead({
     <ContactHero :location="mainLocation" />
 
     <div v-if="hasError" class="contact-page-error">
-      <p>Gagal memuat data kontak. Silakan coba lagi nanti.</p>
+      <p>{{ t('contact.error_load') }}</p>
     </div>
 
     <template v-else>
       <!-- Info + map -->
-      <section class="contact-main" aria-label="Kontak utama">
-        <div class="contact-main-inner">
+      <section class="contact-main section" aria-label="Kontak utama">
+        <AppContainer class="contact-main-inner">
           <div class="contact-main-grid">
             <div class="contact-main-info">
               <ContactInfoPanel
@@ -49,7 +49,7 @@ useHead({
                 :location="mainLocation"
               />
               <div v-else-if="!isLoading" class="contact-empty">
-                <p>Data kontak belum tersedia.</p>
+                <p>{{ t('contact.empty') }}</p>
               </div>
               <div
                 v-if="isLoading"
@@ -65,48 +65,48 @@ useHead({
               />
             </div>
           </div>
-        </div>
+        </AppContainer>
       </section>
 
       <!-- Locations -->
       <section
         v-if="locations.length"
-        class="contact-locations"
+        class="contact-locations section section--bg-muted"
         aria-labelledby="contact-locations-title"
       >
-        <div class="contact-section-inner">
+        <AppContainer class="contact-section-inner">
           <header class="contact-section-head">
-            <p class="contact-section-eyebrow">Lokasi</p>
+            <p class="contact-section-eyebrow">{{ t('contact.locations_eyebrow') }}</p>
             <h2 id="contact-locations-title" class="contact-section-title">
-              Lokasi Kampus
+              {{ t('contact.locations_title') }}
             </h2>
             <p class="contact-section-lead">
-              Temukan seluruh kampus kami di Surakarta dan sekitarnya.
+              {{ t('contact.locations_lead') }}
             </p>
           </header>
           <ContactLocationList :locations="locations" />
-        </div>
+        </AppContainer>
       </section>
 
       <!-- Form on navy band -->
       <section
-        class="contact-form-band"
+        class="contact-form-band section section--bg-navy"
         aria-labelledby="contact-form-title"
       >
-        <div class="contact-section-inner">
+        <AppContainer class="contact-section-inner">
           <header class="contact-section-head contact-section-head--light">
-            <p class="contact-section-eyebrow">Pesan</p>
+            <p class="contact-section-eyebrow">{{ t('contact.form_eyebrow') }}</p>
             <h2 id="contact-form-title" class="contact-section-title">
-              Kirim pertanyaan
+              {{ t('contact.form_title') }}
             </h2>
             <p class="contact-section-lead">
-              Ada pertanyaan? Kami siap membantu Anda.
+              {{ t('contact.form_lead') }}
             </p>
           </header>
           <div class="contact-form-card">
             <ContactForm />
           </div>
-        </div>
+        </AppContainer>
       </section>
     </template>
   </div>
@@ -125,9 +125,10 @@ useHead({
 
 .contact-page-error,
 .contact-empty {
-  width: min(1200px, 100%);
+  width: calc(100% - (var(--container-pad) * 2));
+  max-width: var(--container-max);
   margin: 0 auto;
-  padding: 48px 32px;
+  padding: 48px 0;
   text-align: center;
   color: var(--c-text);
 }
@@ -139,10 +140,8 @@ useHead({
 
 .contact-main-inner,
 .contact-section-inner {
-  width: min(1200px, 100%);
-  margin-inline: auto;
-  padding: 64px 32px;
-  box-sizing: border-box;
+  /* AppContainer provides rail; keep vertical rhythm here */
+  padding-block: 0;
 }
 
 .contact-main-grid {
@@ -158,7 +157,6 @@ useHead({
 }
 
 .contact-locations {
-  background: var(--c-bg);
   border-bottom: 1px solid var(--c-line);
 }
 
@@ -169,26 +167,26 @@ useHead({
 
 .contact-section-eyebrow {
   margin: 0 0 10px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-eyebrow);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   color: var(--c-accent);
 }
 
 .contact-section-title {
   margin: 0 0 12px;
-  font-size: clamp(26px, 3vw, 36px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-tighter);
+  line-height: var(--lh-heading);
   color: var(--c-ink);
 }
 
 .contact-section-lead {
   margin: 0;
-  font-size: 16px;
-  line-height: 1.65;
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
   color: var(--c-text);
 }
 
@@ -201,7 +199,6 @@ useHead({
 }
 
 .contact-form-band {
-  background: var(--c-navy);
   padding-bottom: 8px;
 }
 
@@ -234,11 +231,6 @@ useHead({
 }
 
 @media (max-width: 639.98px) {
-  .contact-main-inner,
-  .contact-section-inner {
-    padding: 48px 20px;
-  }
-
   .contact-form-card {
     padding: 28px 20px;
   }

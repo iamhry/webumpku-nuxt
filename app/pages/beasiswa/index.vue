@@ -261,12 +261,5 @@ useSeoMeta({
   opacity: 0.7;
 }
 
-@media (min-width: 1200px) {
-  .container.content-wide {
-    max-width: 95% !important;
-    width: 95% !important;
-    padding-left: 70px !important;
-    padding-right: 70px !important;
-  }
-}
+/* Rail: .container.content-wide dari layout.css */
 </style>

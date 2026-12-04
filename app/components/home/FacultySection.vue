@@ -110,8 +110,10 @@ const description = computed(() => {
 
 .fac-frame {
   position: relative;
-  width: min(1200px, 100%);
+  width: calc(100% - (var(--container-pad) * 2));
+  max-width: var(--container-max);
   margin-inline: auto;
+  box-sizing: border-box;
   border-left: 1px solid var(--fac-line);
   border-right: 1px solid var(--fac-line);
   background:
@@ -140,27 +142,27 @@ const description = computed(() => {
 
 .fac-eyebrow {
   margin: 0 0 12px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-eyebrow);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   color: var(--fac-accent);
 }
 
 .fac-title {
   margin: 0 0 14px;
-  font-size: clamp(28px, 3vw, 38px);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-tighter);
+  line-height: var(--lh-heading);
   color: var(--fac-ink);
 }
 
 .fac-lead {
   margin: 0;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.65;
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-lead);
   color: var(--fac-text);
 }
 

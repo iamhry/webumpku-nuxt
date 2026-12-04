@@ -56,12 +56,8 @@ Version: 1.0
 ## Contact Page 
 
 
-/* Google Font Import 
-======================= */
-
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Teko:wght@300;400;500;600;700&display=swap');
-
+/* Fonts: Plus Jakarta Sans via @nuxt/fonts + assets/css/typography.css
+   (Teko / Inter / Sora removed) */
 
 /*	Theme Main Color: #EA5501 (UMPKU orange)
 	Theme Secondary Color: #071b3a (UMPKU navy)  */
@@ -74,19 +70,19 @@ body {
 	height: 100%;
 	-moz-osx-font-smoothing: grayscale;
 	-webkit-font-smoothing: antialiased;
-	font-smooth: antialiased;
 }
 
 body {
-	font-family: 'Plus Jakarta Sans', sans-serif;
-	font-size: 20px;
-	line-height: 1.75;
-	font-weight: 400;
+	font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
+	font-size: var(--fs-body, 1rem);
+	line-height: var(--lh-body, 1.65);
+	font-weight: var(--fw-regular, 400);
 	position: relative;
 	z-index: 1;
 	background: #fff;
 	color: #071b3a;
-	overflow-x: hidden;
+	overflow-x: clip; /* clip (bukan hidden) agar position:sticky di section homepage tetap bekerja */
+	font-feature-settings: normal;
 }
 
 
@@ -97,30 +93,35 @@ h4,
 h5,
 h6 {
 	position: relative;
-	font-family: 'Plus Jakarta Sans', sans-serif;
-	font-weight: 500;
-	letter-spacing: -0.025em;
-	line-height: 1.15;
+	font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
+	font-weight: var(--fw-semibold, 600);
+	letter-spacing: var(--ls-tight, -0.02em);
+	line-height: var(--lh-heading, 1.15);
 	margin: 0;
-	color: #002c42;
+	color: #1b2134;
 }
 
 h1 {
-	font-size: 60px;
+	font-size: var(--fs-h1, clamp(2.25rem, 1.6rem + 3.2vw, 3.5rem));
+	font-weight: var(--fw-bold, 700);
+	letter-spacing: var(--ls-tighter, -0.03em);
+	line-height: var(--lh-tight, 1.1);
 }
 
 h2 {
-	font-size: 56px;
+	font-size: var(--fs-h2, clamp(1.75rem, 1.45rem + 1.5vw, 2.375rem));
+	font-weight: var(--fw-bold, 700);
+	letter-spacing: var(--ls-tighter, -0.03em);
 }
 
 h3 {
-	font-size: 30px;
+	font-size: var(--fs-h3, clamp(1.125rem, 1rem + 0.6vw, 1.375rem));
 }
 
 a {
 	text-decoration: none;
 	cursor: pointer;
-	font-family: 'Plus Jakarta Sans', sans-serif;
+	font-family: inherit;
 	color: #002c42;
 	font-size: inherit;
 	-webkit-transition: 0.5s;
@@ -128,10 +129,10 @@ a {
 }
 
 p {
-	font-family: 'Plus Jakarta Sans', sans-serif;
-	font-size: 20px;
-	font-weight: 400;
-	line-height: 1.75;
+	font-family: inherit;
+	font-size: var(--fs-body, 1rem);
+	font-weight: var(--fw-regular, 400);
+	line-height: var(--lh-body, 1.65);
 	position: relative;
 	color: #5A5A67;
 }
@@ -395,18 +396,20 @@ hr {
 }
 
 .section-title h2 {
-	font-size: 50px;
-	font-weight: 600;
-	line-height: 60px;
+	font-size: var(--fs-h2, clamp(1.75rem, 1.45rem + 1.5vw, 2.375rem));
+	font-weight: var(--fw-bold, 700);
+	line-height: var(--lh-heading, 1.15);
+	letter-spacing: var(--ls-tighter, -0.03em);
 	margin: 20px 0;
+	text-transform: none;
 }
 
 .section-title h6 {
-	color: #afadad;
-	font-size: 15px;
-	font-weight: 500;
+	color: var(--brand-accent, #ea5501);
+	font-size: var(--fs-eyebrow, 0.8125rem);
+	font-weight: var(--fw-semibold, 600);
 	text-transform: uppercase;
-	letter-spacing: 1px;
+	letter-spacing: var(--ls-caps, 0.08em);
 }
 
 .homepage-slides .section-title h6{
@@ -422,10 +425,10 @@ hr {
 	gap: 10px;
 	background: #EA5501;
 	color: #fff;
-	font-size: 15px;
-	font-weight: 600;
-	letter-spacing: 0.02em;
-	text-transform: capitalize;
+	font-size: var(--fs-button, 0.9375rem);
+	font-weight: var(--fw-semibold, 600);
+	letter-spacing: var(--ls-normal, 0);
+	text-transform: none;
 	padding: 16px 36px;
 	border-radius: 2px;
 	text-align: center;
@@ -525,11 +528,21 @@ textarea:focus::-webkit-input-placeholder {
 /*Bootstrap CSS*/
 
 .container{
-	max-width: 1320px;
+	box-sizing: content-box;
+	max-width: var(--container-max, 1456px);
+	padding-left: var(--container-pad, 72px);
+	padding-right: var(--container-pad, 72px);
+	margin-left: auto;
+	margin-right: auto;
 }
 
 .content-wide {
-	max-width: 1400px;
+	box-sizing: content-box;
+	max-width: var(--container-max, 1456px);
+	padding-left: var(--container-pad, 72px);
+	padding-right: var(--container-pad, 72px);
+	margin-left: auto;
+	margin-right: auto;
 }
 
 .container-fluid {
@@ -1221,16 +1234,16 @@ textarea:focus::-webkit-input-placeholder {
 }
 
 .years {
-	font-family: 'Teko', sans-serif;
+	font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
 	font-size: 25px;
-	font-weight: 300;
-	letter-spacing: 1px;
+	font-weight: 400;
+	letter-spacing: 0;
 }
 
 .years span {
-	font-family: 'Teko', sans-serif;
-	font-size: 140px;
-	font-weight: 600;
+	font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
+	font-size: clamp(64px, 10vw, 120px);
+	font-weight: 700;
 	line-height: 1;
 	background-color: #EA5501;
 	/*	background-image: url(../img/trans-bg.png);*/
@@ -1938,11 +1951,18 @@ p.blog-meta i:before {
 .footer-area h5 {
 	color: #fff;
 	margin: 20px 0;
+	font-size: var(--fs-meta, 0.8125rem);
+	font-weight: var(--fw-semibold, 600);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
 }
 
 .footer-area p {
 	margin-top: 16px;
 	color: #9aa3b2;
+	font-size: var(--fs-small, 0.875rem);
+	line-height: var(--lh-body, 1.65);
+	max-width: none;
 }
 
 .contact-info p {
@@ -1953,6 +1973,9 @@ p.blog-meta i:before {
 	display: block;
 	color: #d7d7d7;
 	padding: 10px 0;
+	font-size: var(--fs-small, 0.875rem);
+	font-weight: var(--fw-regular, 400);
+	text-transform: none;
 }
 
 .footer-up ul li a span {
@@ -2024,7 +2047,7 @@ p.blog-meta i:before {
 .footer-bottom p {
 	margin: 0;
     color: #fff;
-    font-size: 15px;
+    font-size: var(--fs-small, 0.875rem);
     opacity: .5;
 }
 
@@ -2071,7 +2094,7 @@ p.privacy {
 }
 
 .info-content a {
-	font-family: 'Teko', sans-serif;
+	font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
 	font-size: 22px;
 	font-weight: 300;
 	letter-spacing: 3px;
@@ -2100,7 +2123,7 @@ p.privacy {
 
 .info-founder p.highlight {
 	font-size: 65px;
-	font-family: 'Teko', cursive;
+	font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
 	line-height: 1;
 	color: #fff;
 	margin: 10px 0;
@@ -2191,7 +2214,7 @@ p.privacy {
 	transform: translateY(50%);
 	transition: all .3s ease-in-out;
 	text-transform: uppercase;
-	font-family: 'Teko', sans-serif;
+	font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
 	font-size: 18px;
 	letter-spacing: 2px;
 	color: #EA5501;

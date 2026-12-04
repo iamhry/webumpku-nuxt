@@ -6,6 +6,7 @@ const props = defineProps<{
   location?: CampusLocation | null
 }>()
 
+const { t } = useI18n()
 const localePath = useLocalePath()
 
 const phone = computed(() => props.location?.phone || null)
@@ -15,23 +16,22 @@ const tel = computed(() => telHref(phone.value))
 </script>
 
 <template>
-  <section class="c-hero" aria-labelledby="contact-hero-title">
-    <div class="c-hero-inner">
+  <section class="c-hero section section--bg-muted" aria-labelledby="contact-hero-title">
+    <AppContainer class="c-hero-inner">
       <nav class="c-hero-crumb" aria-label="Breadcrumb">
         <ol>
           <li>
-            <NuxtLink :to="localePath('/')">Beranda</NuxtLink>
+            <NuxtLink :to="localePath('/')">{{ t('home') }}</NuxtLink>
           </li>
           <li aria-hidden="true">/</li>
-          <li aria-current="page">Hubungi Kami</li>
+          <li aria-current="page">{{ t('contact.breadcrumb') }}</li>
         </ol>
       </nav>
 
-      <p class="c-hero-eyebrow">Hubungi Kami</p>
-      <h1 id="contact-hero-title" class="c-hero-title">Kami siap membantu Anda</h1>
-      <!-- TODO: i18n -->
+      <p class="c-hero-eyebrow">{{ t('contact.eyebrow') }}</p>
+      <h1 id="contact-hero-title" class="c-hero-title">{{ t('contact.title') }}</h1>
       <p class="c-hero-lead">
-        Temukan informasi kontak dan lokasi kampus Universitas Muhammadiyah PKU Surakarta.
+        {{ t('contact.lead') }}
       </p>
 
       <div v-if="tel || wa || email" class="c-hero-actions">
@@ -41,7 +41,7 @@ const tel = computed(() => telHref(phone.value))
           class="c-hero-btn c-hero-btn--solid"
         >
           <i class="las la-phone" aria-hidden="true" />
-          Telepon
+          {{ t('contact.call') }}
         </a>
         <a
           v-if="wa"
@@ -51,7 +51,7 @@ const tel = computed(() => telHref(phone.value))
           rel="noopener noreferrer"
         >
           <i class="lab la-whatsapp" aria-hidden="true" />
-          WhatsApp
+          {{ t('contact.whatsapp') }}
         </a>
         <a
           v-if="email"
@@ -59,10 +59,10 @@ const tel = computed(() => telHref(phone.value))
           class="c-hero-btn c-hero-btn--outline"
         >
           <i class="las la-envelope" aria-hidden="true" />
-          Email
+          {{ t('contact.email') }}
         </a>
       </div>
-    </div>
+    </AppContainer>
   </section>
 </template>
 
@@ -75,15 +75,10 @@ const tel = computed(() => telHref(phone.value))
   --c-line: #ececef;
   --c-bg: #f8f8fb;
 
-  background: var(--c-bg);
   border-bottom: 1px solid var(--c-line);
 }
 
 .c-hero-inner {
-  width: min(1200px, 100%);
-  margin-inline: auto;
-  padding: 48px 32px 56px;
-  box-sizing: border-box;
   min-height: 280px;
   display: flex;
   flex-direction: column;
@@ -98,7 +93,7 @@ const tel = computed(() => telHref(phone.value))
   list-style: none;
   margin: 0 0 20px;
   padding: 0;
-  font-size: 13px;
+  font-size: var(--fs-meta, 0.8125rem);
   color: var(--c-muted);
 }
 
@@ -119,9 +114,9 @@ const tel = computed(() => telHref(phone.value))
 
 .c-hero-eyebrow {
   margin: 0 0 10px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-eyebrow);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-caps);
   text-transform: uppercase;
   color: var(--c-accent);
 }
@@ -129,18 +124,18 @@ const tel = computed(() => telHref(phone.value))
 .c-hero-title {
   margin: 0 0 12px;
   max-width: 640px;
-  font-size: clamp(28px, 3.2vw, 40px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-tighter);
+  line-height: var(--lh-tight);
   color: var(--c-ink);
 }
 
 .c-hero-lead {
   margin: 0 0 28px;
   max-width: 520px;
-  font-size: 16px;
-  line-height: 1.65;
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
   color: var(--c-text);
 }
 
@@ -156,10 +151,11 @@ const tel = computed(() => telHref(phone.value))
   gap: 8px;
   height: 44px;
   padding: 0 20px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--fs-button);
+  font-weight: var(--fw-semibold);
   text-decoration: none;
   border-radius: 0;
+  text-transform: none;
   transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
 
@@ -196,7 +192,6 @@ const tel = computed(() => telHref(phone.value))
 @media (max-width: 639.98px) {
   .c-hero-inner {
     min-height: 240px;
-    padding: 36px 20px 44px;
   }
 
   .c-hero-actions {

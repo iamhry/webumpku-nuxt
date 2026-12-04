@@ -1,4 +1,8 @@
-import type { ContactResponse } from '~/types/contact'
+import type {
+  ContactMessagePayload,
+  ContactMessageResponse,
+  ContactResponse,
+} from '~/types/contact'
 
 export interface GetContactParams {
   locale?: string
@@ -28,5 +32,16 @@ export const contactService = {
         },
       }
     }
+  },
+
+  async submitMessage(
+    payload: ContactMessagePayload
+  ): Promise<ContactMessageResponse> {
+    const config = useRuntimeConfig()
+    return $fetch<ContactMessageResponse>('/api/v1/contact/messages', {
+      baseURL: config.public.apiBase || '',
+      method: 'POST',
+      body: payload,
+    })
   },
 }

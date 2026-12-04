@@ -301,10 +301,11 @@ useHead({ title: seoTitle })
 .evd-hero-inner {
   position: relative;
   z-index: 1;
-  width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 32px 20px 40px;
+  box-sizing: content-box;
+  width: auto;
+  max-width: var(--container-wide, 1208px);
+  margin-inline: auto;
+  padding: 32px var(--container-pad, 72px) 40px;
 }
 
 .evd-breadcrumb {
@@ -365,9 +366,10 @@ useHead({ title: seoTitle })
 
 /* Layout */
 .evd-container {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 0 20px 72px;
+  box-sizing: content-box;
+  max-width: var(--container-wide, 1208px);
+  margin-inline: auto;
+  padding: 0 var(--container-pad, 72px) 72px;
 }
 
 .evd-grid {

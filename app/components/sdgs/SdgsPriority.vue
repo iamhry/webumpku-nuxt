@@ -168,28 +168,35 @@ const priorityGoals = [
   width: 46px;
   height: 46px;
   font-size: 1.45rem;
-  font-family: 'Arial Black', -apple-system, sans-serif;
+  font-family: var(--font-sans, sans-serif);
+  font-weight: var(--fw-bold, 700);
   line-height: 1;
+  letter-spacing: var(--ls-tight, -0.02em);
   border-radius: 6px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
 }
 
 .card-title {
-  font-size: 1.2rem;
-  line-height: 1.3;
+  font-size: var(--fs-h3, 1.25rem);
+  font-weight: var(--fw-semibold, 600);
+  line-height: var(--lh-snug, 1.3);
+  letter-spacing: var(--ls-tight, -0.02em);
+  text-transform: none;
 }
 
 .card-desc {
-  font-size: 0.92rem;
-  line-height: 1.6;
+  font-size: var(--fs-small, 0.875rem);
+  line-height: var(--lh-body, 1.6);
 }
 
 /* Action Link Interaktif */
 .action-link {
-  font-size: 0.9rem;
+  font-size: var(--fs-button, 0.9375rem);
+  font-weight: var(--fw-semibold, 600);
   text-decoration: none;
   position: relative;
   padding-bottom: 2px;
+  text-transform: none;
 }
 
 .action-link::after {

@@ -58,6 +58,7 @@ const emit = defineEmits<{
             <a
               href="#"
               :class="{ 'router-link-active': isActiveMenu(menu) }"
+              aria-haspopup="true"
               :aria-expanded="openMegaId === menu.id"
               @click.prevent="emit('toggle-mega', menu.id)"
             >
@@ -77,6 +78,8 @@ const emit = defineEmits<{
             <a
               href="#"
               :class="{ 'router-link-active': isActiveMenu(menu) }"
+              aria-haspopup="true"
+              aria-expanded="false"
               @click.prevent
             >
               {{ menu.label }}

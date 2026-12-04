@@ -1,117 +1,234 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Sora:wght@300;400;500;600;700;800&display=swap');
+/**
+ * UMPKU Typography — Plus Jakarta Sans
+ * Single family, sentence case, readable hierarchy.
+ */
+
+:root {
+  /* Keluarga */
+  --font-sans: 'Plus Jakarta Sans', system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  /* Ukuran (fluid: mobile → desktop) */
+  --fs-h1: clamp(2.25rem, 1.6rem + 3.2vw, 3.5rem); /* 36 → 56px */
+  --fs-h2: clamp(1.75rem, 1.45rem + 1.5vw, 2.375rem); /* 28 → 38px */
+  --fs-h3: clamp(1.125rem, 1rem + 0.6vw, 1.375rem); /* 18 → 22px */
+  --fs-h4: 1.125rem; /* 18px */
+  --fs-lead: clamp(1rem, 0.95rem + 0.25vw, 1.125rem); /* 16 → 18px */
+  --fs-body: 1rem; /* 16px */
+  --fs-small: 0.875rem; /* 14px */
+  --fs-meta: 0.8125rem; /* 13px */
+  --fs-eyebrow: 0.8125rem; /* 13px */
+  /* Desktop main-nav — uppercase, compact but proportional */
+  --nav-font-size: 15px;
+  --nav-font-weight: 500;
+  --nav-line-height: 15px;
+  --nav-padding-y: 32px; /* 32 + 15 + 32 = 79px */
+  --nav-padding-x: 14px;
+  --nav-letter-spacing: 0.04em;
+  --nav-color: #616161;
+  --fs-nav: var(--nav-font-size); /* keep in sync with main-nav */
+  --fs-button: 0.9375rem; /* 15px */
+  --fs-stat: clamp(2.75rem, 2rem + 3.5vw, 4rem); /* 44 → 64px */
+
+  /* Ketebalan */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* Tinggi baris */
+  --lh-tight: 1.1;
+  --lh-heading: 1.15;
+  --lh-snug: 1.3;
+  --lh-body: 1.65;
+  --lh-lead: 1.7;
+
+  /* Jarak huruf */
+  --ls-tighter: -0.03em;
+  --ls-tight: -0.02em;
+  --ls-normal: 0;
+  --ls-caps: 0.08em;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
 
 body {
-  font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.8;
-  color: var(--text-body);
-  background-color: var(--bg);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-body);
+  color: var(--text-body, #6b7080);
+  background-color: var(--bg, #fff);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: normal;
 }
 
-h1, .h1 {
-  font-family: var(--font-heading);
-  font-size: clamp(54px, 8vw, 110px);
-  line-height: 1.05;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  color: var(--text-heading);
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.h1,
+.h2,
+.h3,
+.h4 {
+  margin: 0;
+  color: var(--text-heading, #1b2134);
+  text-wrap: balance;
+  font-family: var(--font-sans);
+}
+
+h1,
+.h1 {
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tighter);
+  margin-bottom: var(--space-4, 16px);
+}
+
+h2,
+.h2 {
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-heading);
+  letter-spacing: var(--ls-tighter);
+  margin-bottom: var(--space-3, 12px);
+}
+
+h3,
+.h3 {
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--ls-tight);
+  margin-bottom: var(--space-3, 12px);
+}
+
+h4,
+.h4 {
+  font-size: var(--fs-h4);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--ls-tight);
+  margin-bottom: var(--space-2, 8px);
+}
+
+p,
+.paragraph {
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-body);
+  color: var(--text-body, #6b7080);
+  text-wrap: pretty;
+  max-width: 65ch;
   margin-top: 0;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-4, 16px);
 }
 
-h2, .h2 {
-  font-family: var(--font-heading);
-  font-size: clamp(40px, 5vw, 72px);
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--text-heading);
-  margin-top: 0;
-  margin-bottom: var(--space-3);
+small {
+  font-size: var(--fs-small);
 }
 
-h3, .h3 {
-  font-family: var(--font-heading);
-  font-size: clamp(28px, 3vw, 44px);
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--text-heading);
-  margin-top: 0;
-  margin-bottom: var(--space-3);
-}
-
-h4, .h4 {
-  font-family: var(--font-heading);
-  font-size: clamp(20px, 2.5vw, 32px);
-  line-height: 1.3;
-  font-weight: 600;
-  color: var(--text-heading);
-  margin-top: 0;
-  margin-bottom: var(--space-2);
-}
-
-p, .paragraph {
-  font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.8;
-  color: var(--text-body);
-  max-width: 700px;
-  margin-top: 0;
-  margin-bottom: var(--space-4);
-}
-
-.caption {
-  font-family: var(--font-body);
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text-muted);
-}
-
-.text-small {
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--text-muted);
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
 a {
-  color: var(--primary);
+  color: var(--primary, var(--brand-accent, #ea5501));
   text-decoration: none;
-  transition: color var(--transition-fast);
+  transition: color var(--transition-fast, 0.2s ease);
 }
 
 a:hover {
-  color: var(--primary-hover);
+  color: var(--primary-hover, var(--brand-accent-hover, #d14a01));
 }
 
-ul, ol {
-  font-family: var(--font-body);
-  color: var(--text-body);
+ul,
+ol {
+  font-family: var(--font-sans);
+  color: var(--text-body, #6b7080);
   margin-top: 0;
-  margin-bottom: var(--space-4);
-  padding-left: var(--space-5);
+  margin-bottom: var(--space-4, 16px);
+  padding-left: var(--space-5, 24px);
 }
 
 li {
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-2, 8px);
 }
 
-blockquote, .quote {
-  font-family: var(--font-body);
+blockquote,
+.quote {
+  font-family: var(--font-sans);
   font-style: italic;
-  border-left: 4px solid var(--primary);
-  padding-left: var(--space-4);
-  margin: var(--space-5) 0;
-  color: var(--text-body);
+  border-left: 4px solid var(--primary, var(--brand-accent, #ea5501));
+  padding-left: var(--space-4, 16px);
+  margin: var(--space-5, 24px) 0;
+  color: var(--text-body, #6b7080);
 }
 
-code, pre {
-  font-family: monospace;
-  font-size: 14px;
-  background-color: var(--surface);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-small);
-  color: var(--danger);
+code,
+pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--fs-small);
+  background-color: var(--surface, #f8f8fb);
+  padding: var(--space-1, 4px) var(--space-2, 8px);
+  border-radius: var(--radius-small, 4px);
+  color: var(--danger, #dc2626);
+}
+
+.caption,
+.text-small {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--text-muted, #8a8f9c);
+}
+
+/* Utilitas tipografi */
+.t-eyebrow {
+  font-size: var(--fs-eyebrow);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--brand-accent, #ea5501);
+}
+
+.t-lead {
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  color: var(--text-body, #6b7080);
+  max-width: 65ch;
+}
+
+.t-meta {
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.t-stat {
+  font-size: var(--fs-stat);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-nav {
+  font-size: var(--fs-nav);
+  font-weight: var(--fw-medium);
+}
+
+.t-button {
+  font-size: var(--fs-button);
+  font-weight: var(--fw-semibold);
 }
