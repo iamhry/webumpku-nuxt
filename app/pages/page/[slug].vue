@@ -12,20 +12,12 @@
   </div>
 
   <!-- Error State -->
-  <div v-else-if="error || !page" class="py-5 text-center" style="min-height:60vh;display:flex;align-items:center;justify-content:center">
-    <div class="dynamic-page-container py-5">
-      <div style="font-size:4rem;color:#ccc;margin-bottom:1.5rem;">404</div>
-      <h2 style="font-size:1.5rem;font-weight:700;color:#1a1a2e;margin-bottom:1rem;">
-        Halaman tidak ditemukan
-      </h2>
-      <p style="color:#6b7280;margin-bottom:2rem;">
-        Maaf, halaman yang Anda cari tidak tersedia atau terjadi kesalahan.
-      </p>
-      <NuxtLink to="/" class="btn btn-primary px-5 py-2 rounded-pill fw-bold">
-        Kembali ke Beranda
-      </NuxtLink>
-    </div>
-  </div>
+  <Page404
+    v-else-if="error || !page"
+    :status-code="error?.statusCode || 404"
+    :message="error?.message"
+    @retry="refresh()"
+  />
 
   <!-- Page Content -->
   <div v-else-if="page" class="dynamic-page">
@@ -59,6 +51,7 @@ import { useMedia } from '~/composables/useMedia'
 import { usePageSections } from '~/composables/usePageSections'
 import PageHero from '~/components/page/PageHero.vue'
 import PageSectionRenderer from '~/components/page/PageSectionRenderer.vue'
+import Page404 from '~/components/404.vue'
 
 const route = useRoute()
 const slug = route.params.slug as string
